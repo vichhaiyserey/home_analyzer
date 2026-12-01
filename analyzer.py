@@ -2,8 +2,8 @@
 Home File Analyzer
 -------------------
 A tiny local web app for scanning a folder and seeing where your space is going:
-biggest file types, largest files, recently touched files, and old files that
-might be safe to clean up.
+biggest file types, largest folders, largest files, recently touched files, old
+files that might be safe to clean up, and duplicate files.
 
 Works cross-platform (Windows, macOS, Linux) on any shell (bash, zsh, PowerShell,
 Command Prompt, Git Bash). Auto-detects your home folder and OS type.
@@ -17,13 +17,33 @@ Nothing here uploads or sends data anywhere — it only reads file metadata
 (name, size, modified date) from folders you choose, on your own machine.
 """
 
-from flask import Flask, render_template, request, jsonify
-from pathlib import Path
-from datetime import datetime, timedelta
-from collections import defaultdict
+import hashlib
+import heapq
 import os
-import sys
 import platform
+import subprocess
+import sys
+import threading
+import time
+import uuid
+import urllib.request
+import webbrowser
+from collections import defaultdict
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from flask import Flask, jsonify, render_template, request, send_from_directory
+
+# ========== Resource Path Resolution (PyInstaller & Dev) ==========
+
+def get_resource_path(relative_path):
+    """
+    Get absolute path to resource, works for dev and for PyInstaller bundles.
+    When running under PyInstaller, sys._MEIPASS holds the temp extract folder.
+    """
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        return os.path.join(sys._MEIPASS, relative_path)
+    return os.path.join(os.path.abspath(os.path.dirname(__file__)), relative_path)
 
 # ========== Platform Detection ==========
 
@@ -31,7 +51,7 @@ def get_platform_info():
     """Detect OS and return platform metadata."""
     sys_platform = sys.platform.lower()
     os_name = platform.system()
-    
+
     if sys_platform == "win32" or os_name == "Windows":
         return {"os": "Windows", "platform": "win32"}
     elif sys_platform == "darwin" or os_name == "Darwin":
@@ -44,18 +64,14 @@ def get_shell_info():
     """Detect the shell (bash, zsh, PowerShell, cmd.exe, Git Bash, etc.)."""
     parent_env = os.environ.get("SHELL", "").lower()
     shell_env = os.environ.get("COMSPEC", "").lower()
-    term = os.environ.get("TERM", "").lower()
-    term_program = os.environ.get("TERM_PROGRAM", "").lower()
-    
-    # Windows shells
+
     if "powershell" in shell_env or "powershell" in parent_env:
         return "PowerShell"
     if "cmd.exe" in shell_env or "cmd" in parent_env:
         return "Command Prompt"
     if "git" in parent_env:
         return "Git Bash"
-    
-    # Unix-like shells
+
     if "bash" in parent_env:
         return "Bash"
     if "zsh" in parent_env:
@@ -64,13 +80,12 @@ def get_shell_info():
         return "Fish"
     if "sh" in parent_env:
         return "Sh"
-    
-    # Fallback based on environment hints
+
     if shell_env:
         return "Command Prompt" if "cmd" in shell_env else "Windows Shell"
     if parent_env:
         return parent_env.split("/")[-1].title() if "/" in parent_env else "Unix Shell"
-    
+
     return "Unknown Shell"
 
 
@@ -79,25 +94,21 @@ def get_home_folder():
     Get the user's home folder, cross-platform aware.
     Tries multiple environment variables to handle all shells/OSes.
     """
-    # Try standard home environment variables (works on all platforms)
     home = os.environ.get("HOME")
     if home and Path(home).exists():
         return home
-    
-    # Windows-specific fallbacks
+
     home = os.environ.get("USERPROFILE")
     if home and Path(home).exists():
         return home
-    
-    # Try HOMEDRIVE + HOMEPATH (Windows)
+
     drive = os.environ.get("HOMEDRIVE")
     path = os.environ.get("HOMEPATH")
     if drive and path:
         home = drive + path
         if Path(home).exists():
             return home
-    
-    # Final fallback: use Path.home() (most reliable)
+
     return str(Path.home())
 
 
@@ -180,32 +191,351 @@ def get_windows_known_folder(folder_name):
     return None
 
 
-app = Flask(__name__)
+app = Flask(
+    __name__,
+    template_folder=get_resource_path("templates"),
+    static_folder=get_resource_path("static"),
+)
 
-# Platform and shell detection (cached on startup)
 PLATFORM = get_platform_info()
 SHELL = get_shell_info()
 HOME_FOLDER = get_home_folder()
 
-# Folders we skip by default — noisy, system-owned, or dev-tooling clutter
-# that isn't useful for a "where is my space going" scan.
-# Cross-platform: includes both Unix (.git, .cache) and Windows (AppData, Temp) patterns
-EXCLUDE_DIRS = {
-    # Common across all platforms
-    ".git", ".svn", "node_modules", "__pycache__",
-    ".venv", "venv", ".cache", ".npm",
-    # macOS-specific
-    ".Trash", "Library", ".Spotlight-V100", ".fseventsd", ".DocumentRevisions-V100",
-    # Windows-specific
-    "AppData", "Temp", "$RECYCLE.BIN", "System Volume Information",
-    # Linux-specific
-    ".local", ".config", ".bashrc", ".zshrc",
-    # Dev/IDE clutter (cross-platform)
-    ".vs", ".vscode", ".idea", ".gradle", "build", "dist", "target",
+SYSTEM_SKIP_DIRS = {
+    ".git", ".svn", ".hg", ".Trash",
+    "$RECYCLE.BIN", "System Volume Information",
+    ".Spotlight-V100", ".fseventsd", ".DocumentRevisions-V100", ".Trashes",
 }
 
-STALE_DAYS = 365           # files untouched longer than this are "stale"
-MAX_LIST_ITEMS = 25        # how many rows to show per list in the UI
+# Hidden folders we still enter when "skip hidden" is on, because caches,
+# package stores, Docker data, and VMs live in them.
+HIDDEN_CONSUMER_DIRS = {
+    ".cache", ".npm", ".yarn", ".pnpm-store", ".gradle", ".m2", ".cargo",
+    ".rustup", ".conda", ".nuget", ".docker", ".vagrant.d", ".local",
+    ".config", ".ollama", ".colima", ".minikube", ".android", ".bun",
+    ".deno", ".next", ".nuxt", ".svelte-kit", ".turbo", ".parcel-cache",
+    ".output", ".vercel",
+}
+
+STALE_DAYS = 365
+MAX_LIST_ITEMS = 25
+DUPLICATE_MIN_SIZE = 1024 * 1024
+DUPLICATE_MAX_HASH_FILES = 8000
+JOB_TTL_SECONDS = 600
+FILE_INDEX_MAX = 4000
+FILE_INDEX_PER_PICK = 1200
+TREE_MAX_NODES = 6000
+TREE_MAX_CHILDREN = 60
+TREE_FILE_LIMIT = 40
+TREE_MAX_DEPTH = 40
+
+RISK_LABELS = {
+    "safe": "Reclaimable",
+    "review": "Review first",
+    "risky": "Risky / keep",
+}
+CONSUMER_RISK_ORDER = ["safe", "review", "risky"]
+
+BROWSER_HINTS = (
+    "chrome", "chromium", "/google/", "/microsoft/edge", "firefox",
+    "mozilla", "brave", "/opera/", "vivaldi", "safari", "/arc/",
+)
+CACHE_DIR_NAMES = {
+    "cache", "caches", "code cache", "gpucache", "cache2", "cachestorage",
+    "service worker", "shadercache", "dawncache", "grshadercache",
+    "component_crx_cache", "cached data", "cache_data",
+}
+BUILD_DIR_NAMES = {
+    "build", "dist", "target", "out", "coverage", ".next", ".nuxt",
+    ".svelte-kit", ".turbo", ".parcel-cache", ".output", ".vercel",
+    "cmake-build-debug", "cmake-build-release", ".gradle-build",
+}
+PACKAGE_CACHE_HINTS = (
+    "/.npm/_cacache", "/_cacache", "/npm-cache", "/.yarn/cache",
+    "/yarn/cache", "/.pnpm-store", "/pnpm-store", "/pnpm/store",
+    "/.cache/pip", "/pip/cache",
+    "/.gradle/caches", "/.m2/repository", "/.cargo/registry",
+    "/.nuget/packages", "/.conda/pkgs", "/homebrew/downloads",
+    "/library/caches/homebrew", "/.cache/yarn", "/.cache/pnpm",
+    "/.bun/install/cache", "/.deno", "/.volta",
+)
+VM_DIR_NAMES = {
+    "virtualbox vms", "virtual machines", "vmware", "parallels",
+    "hyper-v", "libvirt", "qemu",
+}
+
+
+def classify_consumer(path, root):
+    """Return (id, label, risk, note) for a common space consumer, or None."""
+    p = Path(path)
+    name = p.name.lower()
+    low = str(p).lower().replace("\\", "/")
+    parts = [seg.lower() for seg in p.parts]
+
+    if name == "node_modules":
+        return (
+            "node_modules", "node_modules — project dependencies", "review",
+            "Regenerable with npm install, but deleting it breaks active projects.",
+        )
+
+    if any(hint in low for hint in PACKAGE_CACHE_HINTS):
+        return (
+            "package_cache", "Package manager caches", "safe",
+            "npm, pip, Gradle, Cargo and friends can re-download these.",
+        )
+
+    browser = any(hint in low for hint in BROWSER_HINTS)
+    if browser and (
+        name in CACHE_DIR_NAMES
+        or "/caches/" in low
+        or low.endswith("/caches")
+    ):
+        return (
+            "browser_cache", "Browser caches", "safe",
+            "Chrome, Edge, Firefox and Safari caches rebuild themselves.",
+        )
+
+    if "docker" in parts or "com.docker.docker" in low or "dockerdesktop" in low:
+        return (
+            "docker", "Docker images & volumes", "risky",
+            "Volumes can hold databases and project data. Prune carefully.",
+        )
+
+    if (
+        name in VM_DIR_NAMES
+        or "vagrant.d/boxes" in low
+        or ".vmwarevm" in low
+        or "/.android/avd" in low
+        or any(seg in VM_DIR_NAMES for seg in parts)
+    ):
+        return (
+            "vms", "Virtual machine disks", "risky",
+            "VM disks and snapshots contain entire systems. Do not auto-delete.",
+        )
+
+    if name == "downloads":
+        return (
+            "downloads", "Downloads — user files", "risky",
+            "Personal downloads. Review before removing anything.",
+        )
+
+    if name in BUILD_DIR_NAMES:
+        return (
+            "build_artifacts", "Build artifacts", "review",
+            "Usually regenerable, but can break a build until rerun.",
+        )
+
+    if name in {"logs", "log"} or low.endswith("/var/log"):
+        return (
+            "logs", "Logs", "safe",
+            "Old logs are usually safe to clear; keep any you are debugging with.",
+        )
+
+    if name in {
+        "windows", "winsxs", "system32", "syswow64", "program files",
+        "program files (x86)", "programdata",
+    }:
+        return (
+            "system", "System & program files", "risky",
+            "Operating system and installed apps. Never auto-delete.",
+        )
+
+    if name in {"system", "usr", "bin", "sbin", "lib", "lib64", "library"} and \
+            p.parent == Path(p.anchor):
+        return (
+            "system", "System & program files", "risky",
+            "Operating system files. Never auto-delete.",
+        )
+
+    return None
+
+
+def aggregate_consumers(candidates, recursive, recursive_files):
+    """Collapse nested consumer matches and group them by risk category."""
+    accepted = []
+    for cand in sorted(candidates, key=lambda c: len(Path(c["path"]).parts)):
+        path = Path(cand["path"])
+        parent_meta = None
+        for acc in accepted:
+            try:
+                path.relative_to(Path(acc["path"]))
+                parent_meta = acc
+                break
+            except ValueError:
+                continue
+
+        # Don't double-count nested build/cache folders, but still surface
+        # specific consumers that live inside broad locations like Downloads.
+        if parent_meta and parent_meta["id"] not in {"downloads", "system"}:
+            continue
+        accepted.append(cand)
+
+    groups = {}
+    for cand in accepted:
+        size = recursive.get(cand["path"], 0)
+        if size <= 0:
+            continue
+        count = recursive_files.get(cand["path"], 0)
+        group = groups.setdefault(cand["id"], {
+            "id": cand["id"],
+            "label": cand["label"],
+            "risk": cand["risk"],
+            "note": cand["note"],
+            "size": 0,
+            "count": 0,
+            "paths": [],
+        })
+        group["size"] += size
+        group["count"] += count
+        group["paths"].append({
+            "path": cand["path"],
+            "size": size,
+            "size_h": human_size(size),
+            "file_count": count,
+        })
+
+    for group in groups.values():
+        group["size_h"] = human_size(group["size"])
+        group["paths"].sort(key=lambda item: item["size"], reverse=True)
+        group["paths"] = group["paths"][:8]
+
+    consumers = sorted(groups.values(), key=lambda g: g["size"], reverse=True)
+    totals = {
+        risk: {"size": 0, "size_h": human_size(0), "groups": 0}
+        for risk in CONSUMER_RISK_ORDER
+    }
+    for group in consumers:
+        totals[group["risk"]]["size"] += group["size"]
+        totals[group["risk"]]["groups"] += 1
+    for value in totals.values():
+        value["size_h"] = human_size(value["size"])
+
+    return {"consumers": consumers, "risk_totals": totals}
+
+
+def build_tree(root_key, dir_children, files_by_dir, recursive):
+    """Build a pruned directory/file tree for treemap and sunburst views."""
+    budget = [TREE_MAX_NODES]
+
+    def make_node(path, depth):
+        p = Path(path)
+        node = {
+            "name": p.name or str(p),
+            "path": path,
+            "size": recursive.get(path, 0),
+            "kind": "dir",
+        }
+        if depth >= TREE_MAX_DEPTH or budget[0] <= 0:
+            return node
+
+        budget[0] -= 1
+        children = []
+        child_dirs = sorted(
+            dir_children.get(path, []),
+            key=lambda child: recursive.get(child, 0),
+            reverse=True,
+        )
+        for index, child in enumerate(child_dirs):
+            if budget[0] <= 0:
+                rest = child_dirs[index:]
+                rest_size = sum(recursive.get(item, 0) for item in rest)
+                if rest_size:
+                    children.append({
+                        "name": f"({len(rest)} more folders)",
+                        "path": "",
+                        "size": rest_size,
+                        "kind": "other",
+                    })
+                break
+            children.append(make_node(child, depth + 1))
+
+        files = sorted(
+            files_by_dir.get(path, []),
+            key=lambda f: f["size"],
+            reverse=True,
+        )
+        for index, f in enumerate(files):
+            if index >= TREE_FILE_LIMIT or budget[0] <= 0:
+                rest = files[index:]
+                rest_size = sum(item["size"] for item in rest)
+                if rest_size:
+                    children.append({
+                        "name": f"({len(rest)} more files)",
+                        "path": "",
+                        "size": rest_size,
+                        "kind": "other",
+                    })
+                break
+            budget[0] -= 1
+            children.append({
+                "name": f["name"],
+                "path": f["path"],
+                "size": f["size"],
+                "kind": "file",
+                "mtime": f["mtime"],
+                "atime": f.get("atime", f["mtime"]),
+            })
+
+        children = [child for child in children if child.get("size", 0) > 0]
+        children.sort(key=lambda child: child["size"], reverse=True)
+        if len(children) > TREE_MAX_CHILDREN:
+            kept = children[:TREE_MAX_CHILDREN - 1]
+            rest = children[TREE_MAX_CHILDREN - 1:]
+            rest_size = sum(child["size"] for child in rest)
+            kept.append({
+                "name": f"({len(rest)} more items)",
+                "path": "",
+                "size": rest_size,
+                "kind": "other",
+            })
+            children = kept
+        if children:
+            node["children"] = children
+        return node
+
+    return make_node(root_key, 0)
+
+CATEGORY_EXTENSIONS = {
+    "Images": {
+        "jpg", "jpeg", "png", "gif", "bmp", "svg", "webp", "heic", "heif",
+        "tif", "tiff", "ico", "raw", "cr2", "nef", "arw", "dng", "psd", "ai",
+    },
+    "Video": {
+        "mp4", "mkv", "avi", "mov", "wmv", "flv", "webm", "m4v", "mpg",
+        "mpeg", "3gp", "ts", "vob", "ogv", "m2ts",
+    },
+    "Audio": {
+        "mp3", "wav", "flac", "aac", "ogg", "m4a", "wma", "opus", "aiff",
+        "alac", "mid", "midi",
+    },
+    "Documents": {
+        "pdf", "doc", "docx", "txt", "md", "rtf", "xls", "xlsx", "ppt",
+        "pptx", "odt", "ods", "odp", "csv", "epub", "mobi", "pages", "numbers",
+        "key",
+    },
+    "Archives": {
+        "zip", "rar", "7z", "tar", "gz", "bz2", "xz", "iso", "dmg", "cab",
+        "tgz", "lz", "zst",
+    },
+    "Code": {
+        "py", "js", "jsx", "ts", "tsx", "html", "htm", "css", "scss", "less",
+        "json", "xml", "yaml", "yml", "toml", "ini", "cfg", "c", "cc", "cpp",
+        "h", "hpp", "cs", "java", "kt", "go", "rs", "rb", "php", "sh", "ps1",
+        "bat", "sql", "vue", "svelte", "swift", "dart", "lua", "r", "m",
+    },
+}
+
+EXT_TO_CATEGORY = {
+    ext: category
+    for category, extensions in CATEGORY_EXTENSIONS.items()
+    for ext in extensions
+}
+
+CATEGORY_ORDER = ["Images", "Video", "Audio", "Documents", "Archives", "Code", "Other"]
+
+
+def categorize_extension(ext):
+    return EXT_TO_CATEGORY.get(ext, "Other")
 
 
 def human_size(num_bytes):
@@ -217,7 +547,80 @@ def human_size(num_bytes):
     return f"{size:.1f} PB"
 
 
-def scan_directory(root_path, exclude_system=True):
+def format_rows(rows):
+    for f in rows:
+        f["size_h"] = human_size(f["size"])
+        f["mtime_h"] = datetime.fromtimestamp(f["mtime"]).strftime("%b %d, %Y")
+        atime = f.get("atime", f["mtime"])
+        f["atime_h"] = datetime.fromtimestamp(atime).strftime("%b %d, %Y")
+    return rows
+
+
+def file_digest(path, chunk_size=1024 * 1024):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(chunk_size), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def detect_duplicates(all_files, progress_cb=None, should_cancel=None):
+    by_size = defaultdict(list)
+    for f in all_files:
+        if f["size"] >= DUPLICATE_MIN_SIZE:
+            by_size[f["size"]].append(f)
+
+    groups = []
+    duplicate_paths = set()
+    hashed = 0
+    for size, files in by_size.items():
+        if len(files) < 2:
+            continue
+        by_hash = defaultdict(list)
+        for f in files:
+            if should_cancel and should_cancel():
+                return None
+            if hashed >= DUPLICATE_MAX_HASH_FILES:
+                break
+            try:
+                digest = file_digest(f["path"])
+            except OSError:
+                continue
+            hashed += 1
+            by_hash[digest].append(f)
+            if progress_cb and hashed % 100 == 0:
+                progress_cb(hashed, "Checking for duplicate files…")
+
+        for group in by_hash.values():
+            if len(group) > 1:
+                wasted = size * (len(group) - 1)
+                for duplicate in group:
+                    duplicate_paths.add(duplicate["path"])
+                groups.append({
+                    "size": size,
+                    "size_h": human_size(size),
+                    "count": len(group),
+                    "wasted": wasted,
+                    "wasted_h": human_size(wasted),
+                    "files": format_rows(group[:10]),
+                })
+
+    groups.sort(key=lambda g: g["wasted"], reverse=True)
+    wasted_total = sum(g["wasted"] for g in groups)
+    return {
+        "count": len(groups),
+        "file_count": sum(g["count"] for g in groups),
+        "wasted": wasted_total,
+        "wasted_h": human_size(wasted_total),
+        "truncated": hashed >= DUPLICATE_MAX_HASH_FILES,
+        "groups": groups[:MAX_LIST_ITEMS],
+        "_paths": duplicate_paths,
+    }
+
+
+def scan_directory(root_path, exclude_system=True, stale_days=STALE_DAYS,
+                   find_duplicates=False, progress_cb=None, should_cancel=None):
+    started = time.time()
     root = Path(root_path).expanduser().resolve()
 
     if not root.exists():
@@ -225,20 +628,49 @@ def scan_directory(root_path, exclude_system=True):
     if not root.is_dir():
         return {"error": f"That path isn't a folder: {root}"}
 
+    def cancelled():
+        return bool(should_cancel and should_cancel())
+
     total_size = 0
     total_files = 0
     total_folders = 0
     skipped = 0
-    ext_stats = defaultdict(lambda: {"count": 0, "size": 0})
+    ext_stats = defaultdict(lambda: {"count": 0, "size": 0, "category": "Other"})
+    cat_stats = defaultdict(lambda: {"count": 0, "size": 0})
+    dir_direct = defaultdict(int)
+    dir_file_counts = defaultdict(int)
+    dir_children = defaultdict(list)
+    files_by_dir = defaultdict(list)
     all_files = []
+    consumer_candidates = []
+    since_report = 0
 
     for dirpath, dirnames, filenames in os.walk(root, topdown=True):
+        if cancelled():
+            return {"error": "Scan cancelled."}
+
         if exclude_system:
-            dirnames[:] = [
-                d for d in dirnames
-                if d not in EXCLUDE_DIRS and not d.startswith(".")
-            ]
+            kept = []
+            for dirname in dirnames:
+                if dirname in SYSTEM_SKIP_DIRS:
+                    continue
+                if dirname.startswith(".") and dirname not in HIDDEN_CONSUMER_DIRS:
+                    continue
+                kept.append(dirname)
+            dirnames[:] = kept
         total_folders += len(dirnames)
+        for dirname in dirnames:
+            dir_children[dirpath].append(str(Path(dirpath) / dirname))
+
+        match = classify_consumer(dirpath, root)
+        if match:
+            consumer_candidates.append({
+                "path": dirpath,
+                "id": match[0],
+                "label": match[1],
+                "risk": match[2],
+                "note": match[3],
+            })
 
         for fname in filenames:
             fpath = Path(dirpath) / fname
@@ -250,25 +682,107 @@ def scan_directory(root_path, exclude_system=True):
 
             size = stat.st_size
             mtime = stat.st_mtime
+            atime = getattr(stat, "st_atime", mtime)
             total_size += size
             total_files += 1
+            dir_direct[dirpath] += size
+            dir_file_counts[dirpath] += 1
 
             ext = fpath.suffix.lower().lstrip(".") or "no extension"
+            category = categorize_extension(ext)
             ext_stats[ext]["count"] += 1
             ext_stats[ext]["size"] += size
+            ext_stats[ext]["category"] = category
+            cat_stats[category]["count"] += 1
+            cat_stats[category]["size"] += size
 
-            all_files.append({
+            record = {
                 "path": str(fpath),
                 "name": fname,
                 "size": size,
                 "mtime": mtime,
+                "atime": atime,
+                "ext": ext,
+                "category": category,
+            }
+            all_files.append(record)
+            files_by_dir[dirpath].append(record)
+
+            since_report += 1
+            if progress_cb and since_report >= 250:
+                since_report = 0
+                if progress_cb(total_files, dirpath) is False:
+                    return {"error": "Scan cancelled."}
+
+    if progress_cb:
+        progress_cb(total_files, str(root))
+
+    def pct(value):
+        return round((value / total_size) * 100, 1) if total_size else 0
+
+    root_key = str(root)
+    recursive = defaultdict(int)
+    recursive_files = defaultdict(int)
+    for dirpath, size in dir_direct.items():
+        count = dir_file_counts.get(dirpath, 0)
+        recursive[root_key] += size
+        recursive_files[root_key] += count
+        try:
+            rel = Path(dirpath).relative_to(root)
+        except ValueError:
+            continue
+        if str(rel) == ".":
+            continue
+        acc = root
+        for part in rel.parts:
+            acc = acc / part
+            recursive[str(acc)] += size
+            recursive_files[str(acc)] += count
+
+    top_folders = []
+    for absdir, size in recursive.items():
+        if absdir == root_key:
+            continue
+        path = Path(absdir)
+        if path.parent == root:
+            top_folders.append({
+                "name": path.name,
+                "path": str(path),
+                "size": size,
+                "size_h": human_size(size),
+                "pct": pct(size),
             })
 
-    def format_rows(rows):
-        for f in rows:
-            f["size_h"] = human_size(f["size"])
-            f["mtime_h"] = datetime.fromtimestamp(f["mtime"]).strftime("%b %d, %Y")
-        return rows
+    root_files_size = dir_direct.get(root_key, 0)
+    if root_files_size:
+        top_folders.append({
+            "name": "(files in this folder)",
+            "path": root_key,
+            "size": root_files_size,
+            "size_h": human_size(root_files_size),
+            "pct": pct(root_files_size),
+        })
+    top_folders.sort(key=lambda x: x["size"], reverse=True)
+
+    largest_folders = []
+    for absdir, size in recursive.items():
+        if absdir == root_key:
+            continue
+        path = Path(absdir)
+        try:
+            rel = str(path.relative_to(root))
+        except ValueError:
+            rel = str(path)
+        largest_folders.append({
+            "name": path.name,
+            "path": str(path),
+            "rel": rel,
+            "size": size,
+            "size_h": human_size(size),
+            "pct": pct(size),
+        })
+    largest_folders.sort(key=lambda x: x["size"], reverse=True)
+    largest_folders = largest_folders[:MAX_LIST_ITEMS]
 
     largest_files = format_rows(
         sorted(all_files, key=lambda f: f["size"], reverse=True)[:MAX_LIST_ITEMS]
@@ -277,7 +791,7 @@ def scan_directory(root_path, exclude_system=True):
         sorted(all_files, key=lambda f: f["mtime"], reverse=True)[:MAX_LIST_ITEMS]
     )
 
-    cutoff = (datetime.now() - timedelta(days=STALE_DAYS)).timestamp()
+    cutoff = (datetime.now() - timedelta(days=stale_days)).timestamp()
     stale_all = [f for f in all_files if f["mtime"] < cutoff]
     stale_files = format_rows(
         sorted(stale_all, key=lambda f: f["size"], reverse=True)[:MAX_LIST_ITEMS]
@@ -291,7 +805,8 @@ def scan_directory(root_path, exclude_system=True):
                 "count": v["count"],
                 "size": v["size"],
                 "size_h": human_size(v["size"]),
-                "pct": round((v["size"] / total_size) * 100, 1) if total_size else 0,
+                "category": v["category"],
+                "pct": pct(v["size"]),
             }
             for k, v in ext_stats.items()
         ],
@@ -307,8 +822,78 @@ def scan_directory(root_path, exclude_system=True):
             "count": sum(e["count"] for e in ext_breakdown[8:]),
             "size": other_size,
             "size_h": human_size(other_size),
-            "pct": round((other_size / total_size) * 100, 1) if total_size else 0,
+            "category": "Other",
+            "pct": pct(other_size),
         })
+
+    category_breakdown = sorted(
+        [
+            {
+                "category": k,
+                "count": v["count"],
+                "size": v["size"],
+                "size_h": human_size(v["size"]),
+                "pct": pct(v["size"]),
+            }
+            for k, v in cat_stats.items()
+        ],
+        key=lambda x: x["size"],
+        reverse=True,
+    )
+
+    duplicates = {
+        "count": 0,
+        "file_count": 0,
+        "wasted": 0,
+        "wasted_h": human_size(0),
+        "truncated": False,
+        "groups": [],
+    }
+    duplicate_paths = set()
+    if find_duplicates:
+        if progress_cb:
+            progress_cb(total_files, "Checking for duplicate files…")
+        found = detect_duplicates(all_files, progress_cb, should_cancel)
+        if found is None:
+            return {"error": "Scan cancelled."}
+        duplicate_paths = found.pop("_paths", set())
+        duplicates = found
+
+    picked = {}
+
+    def add_picks(items):
+        for item in items:
+            picked[item["path"]] = item
+
+    if len(all_files) <= FILE_INDEX_MAX:
+        add_picks(all_files)
+    else:
+        add_picks(heapq.nlargest(FILE_INDEX_PER_PICK, all_files, key=lambda f: f["size"]))
+        add_picks(heapq.nlargest(600, all_files, key=lambda f: f["mtime"]))
+        add_picks(heapq.nlargest(600, stale_all, key=lambda f: f["size"]))
+        add_picks(heapq.nsmallest(300, all_files, key=lambda f: f["atime"]))
+        add_picks(heapq.nlargest(300, all_files, key=lambda f: f["atime"]))
+        if duplicate_paths:
+            add_picks(heapq.nlargest(
+                FILE_INDEX_MAX,
+                (f for f in all_files if f["path"] in duplicate_paths),
+                key=lambda f: f["size"],
+            ))
+
+    index_items = sorted(
+        picked.values(), key=lambda f: f["size"], reverse=True
+    )[:FILE_INDEX_MAX]
+    index_rows = []
+    for item in index_items:
+        row = dict(item)
+        row["duplicate"] = item["path"] in duplicate_paths
+        index_rows.append(row)
+    file_index = format_rows(index_rows)
+
+    tree = build_tree(root_key, dir_children, files_by_dir, recursive)
+    consumer_space = aggregate_consumers(
+        consumer_candidates, recursive, recursive_files
+    )
 
     return {
         "root": str(root),
@@ -317,20 +902,88 @@ def scan_directory(root_path, exclude_system=True):
         "total_files": total_files,
         "total_folders": total_folders,
         "skipped": skipped,
+        "stale_days": stale_days,
+        "scan_seconds": round(time.time() - started, 2),
+        "scanned_at": datetime.now().strftime("%b %d, %Y %H:%M"),
         "ext_breakdown": top_ext,
+        "category_breakdown": category_breakdown,
+        "top_folders": top_folders[:MAX_LIST_ITEMS],
+        "largest_folders": largest_folders,
         "largest_files": largest_files,
         "recent_files": recent_files,
         "stale_files": stale_files,
         "stale_count": len(stale_all),
         "stale_total_size_h": human_size(stale_total_size),
+        "duplicates": duplicates,
+        "tree": tree,
+        "file_index": file_index,
+        "file_index_total": total_files,
+        "file_index_truncated": len(file_index) < total_files,
+        "consumer_space": consumer_space,
+        "risk_labels": RISK_LABELS,
     }
+
+
+# ========== Background scan jobs ==========
+
+JOBS = {}
+JOBS_LOCK = threading.Lock()
+
+
+def cleanup_jobs():
+    now = time.time()
+    with JOBS_LOCK:
+        expired = [
+            job_id for job_id, job in JOBS.items()
+            if job.get("finished") and now - job["finished"] > JOB_TTL_SECONDS
+        ]
+        for job_id in expired:
+            JOBS.pop(job_id, None)
+
+
+def run_job(job_id, path, exclude_system, stale_days, find_duplicates):
+    with JOBS_LOCK:
+        job = JOBS.get(job_id)
+    if job is None:
+        return
+
+    job["status"] = "running"
+
+    def progress(count, current):
+        if job["cancel"].is_set():
+            return False
+        job["files_scanned"] = count
+        job["current"] = str(current)
+        return True
+
+    try:
+        result = scan_directory(
+            path,
+            exclude_system=exclude_system,
+            stale_days=stale_days,
+            find_duplicates=find_duplicates,
+            progress_cb=progress,
+            should_cancel=job["cancel"].is_set,
+        )
+        if job["cancel"].is_set():
+            job["status"] = "cancelled"
+        elif "error" in result:
+            job["status"] = "error"
+            job["error"] = result["error"]
+        else:
+            job["status"] = "done"
+            job["result"] = result
+    except Exception as exc:  # noqa: BLE001
+        job["status"] = "error"
+        job["error"] = f"Scan failed: {exc}"
+    finally:
+        job["finished"] = time.time()
 
 
 @app.route("/")
 def index():
-    # Generate platform-aware shortcuts
     shortcuts = [{"label": "Home", "path": HOME_FOLDER}]
-    
+
     if PLATFORM["os"] == "Windows":
         # Windows-specific: use robust folder resolution
         # This works across PowerShell, Git Bash, Command Prompt, and WSL
@@ -353,7 +1006,6 @@ def index():
             if path:
                 shortcuts.append({"label": label, "path": path})
     else:
-        # macOS / Linux typical locations
         common = [
             ("Downloads", "Downloads"),
             ("Documents", "Documents"),
@@ -363,7 +1015,7 @@ def index():
             path = Path(HOME_FOLDER) / subfolder
             if path.exists():
                 shortcuts.append({"label": label, "path": str(path)})
-    
+
     return render_template(
         "index.html",
         home=HOME_FOLDER,
@@ -375,27 +1027,224 @@ def index():
 
 @app.route("/platform", methods=["GET"])
 def platform_info():
-    """Return detected platform and shell info for the frontend."""
     return jsonify({
         "os": PLATFORM["os"],
         "shell": SHELL,
         "home": HOME_FOLDER,
+        "categories": CATEGORY_ORDER,
     })
 
 
 @app.route("/scan", methods=["POST"])
 def scan():
+    cleanup_jobs()
     data = request.get_json(silent=True) or {}
     path = (data.get("path") or "").strip()
-    exclude_system = data.get("exclude_system", True)
+    exclude_system = bool(data.get("exclude_system", True))
+    find_duplicates = bool(data.get("find_duplicates", False))
+
+    try:
+        stale_days = int(data.get("stale_days", STALE_DAYS))
+    except (TypeError, ValueError):
+        stale_days = STALE_DAYS
+    stale_days = max(1, min(stale_days, 36500))
 
     if not path:
         return jsonify({"error": "Enter a folder path first."}), 400
 
-    result = scan_directory(path, exclude_system=exclude_system)
-    if "error" in result:
-        return jsonify(result), 400
-    return jsonify(result)
+    job_id = uuid.uuid4().hex
+    job = {
+        "id": job_id,
+        "status": "starting",
+        "files_scanned": 0,
+        "current": "",
+        "result": None,
+        "error": None,
+        "cancel": threading.Event(),
+        "started": time.time(),
+        "finished": None,
+    }
+    with JOBS_LOCK:
+        JOBS[job_id] = job
+
+    thread = threading.Thread(
+        target=run_job,
+        args=(job_id, path, exclude_system, stale_days, find_duplicates),
+        daemon=True,
+    )
+    thread.start()
+
+    return jsonify({"job_id": job_id}), 202
+
+
+@app.route("/scan/status/<job_id>", methods=["GET"])
+def scan_status(job_id):
+    with JOBS_LOCK:
+        job = JOBS.get(job_id)
+        if job is None:
+            return jsonify({"error": "Unknown or expired scan."}), 404
+        payload = {
+            "status": job["status"],
+            "files_scanned": job["files_scanned"],
+            "current": job["current"],
+        }
+        if job["status"] == "done":
+            payload["result"] = job["result"]
+        if job["status"] == "error":
+            payload["error"] = job["error"]
+    return jsonify(payload)
+
+
+@app.route("/scan/cancel/<job_id>", methods=["POST"])
+def scan_cancel(job_id):
+    with JOBS_LOCK:
+        job = JOBS.get(job_id)
+    if job is None:
+        return jsonify({"error": "Unknown or expired scan."}), 404
+    job["cancel"].set()
+    return jsonify({"ok": True})
+
+
+@app.route("/reveal", methods=["POST"])
+def reveal():
+    data = request.get_json(silent=True) or {}
+    target = (data.get("path") or "").strip()
+    if not target:
+        return jsonify({"error": "No path given."}), 400
+
+    path = Path(target).expanduser()
+    if not path.exists():
+        return jsonify({"error": f"Path no longer exists: {path}"}), 404
+
+    try:
+        system = platform.system()
+        if system == "Windows":
+            if path.is_dir():
+                os.startfile(str(path))
+            else:
+                subprocess.Popen(["explorer", "/select," + str(path)])
+        elif system == "Darwin":
+            if path.is_dir():
+                subprocess.Popen(["open", str(path)])
+            else:
+                subprocess.Popen(["open", "-R", str(path)])
+        else:
+            subprocess.Popen(["xdg-open", str(path if path.is_dir() else path.parent)])
+    except Exception as exc:  # noqa: BLE001
+        return jsonify({"error": f"Could not open location: {exc}"}), 500
+
+    return jsonify({"ok": True})
+
+
+@app.route("/favicon.ico")
+def favicon():
+    static_dir = get_resource_path("static")
+    if os.path.exists(os.path.join(static_dir, "favicon.ico")):
+        return send_from_directory(static_dir, "favicon.ico", mimetype="image/vnd.microsoft.icon")
+    return ("", 204)
+
+
+@app.route("/api/browse-folder", methods=["POST", "GET"])
+def browse_folder():
+    """Open a native OS directory chooser and return selected path."""
+    data = request.get_json(silent=True) or {}
+    initial_dir = (data.get("initial_dir") or HOME_FOLDER or "").strip()
+    if initial_dir:
+        try:
+            expanded = str(Path(initial_dir).expanduser())
+            if os.path.exists(expanded):
+                initial_dir = expanded
+            else:
+                initial_dir = HOME_FOLDER
+        except Exception:
+            initial_dir = HOME_FOLDER
+
+    chosen_path = None
+
+    # Try tkinter first (cross-platform)
+    try:
+        import tkinter as tk
+        from tkinter import filedialog
+        root = tk.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        result = filedialog.askdirectory(initialdir=initial_dir, title="Select Folder to Analyze")
+        root.destroy()
+        if result:
+            chosen_path = os.path.normpath(result)
+    except Exception:
+        pass
+
+    # Fallback to OS native tools if tkinter failed
+    if not chosen_path:
+        sys_plat = platform.system()
+        if sys_plat == "Windows":
+            try:
+                ps_script = (
+                    "Add-Type -AssemblyName System.Windows.Forms; "
+                    "$f = New-Object System.Windows.Forms.FolderBrowserDialog; "
+                    "$f.Description = 'Select Folder to Analyze'; "
+                    f"$f.SelectedPath = '{initial_dir}'; "
+                    "if ($f.ShowDialog() -eq 'OK') { [Console]::WriteLine($f.SelectedPath) }"
+                )
+                res = subprocess.run(["powershell", "-NoProfile", "-Command", ps_script], capture_output=True, text=True, timeout=20)
+                out = res.stdout.strip()
+                if out and os.path.isdir(out):
+                    chosen_path = out
+            except Exception:
+                pass
+        elif sys_plat == "Darwin":
+            try:
+                cmd = 'osascript -e \'POSIX path of (choose folder with prompt "Select Folder to Analyze:")\''
+                res = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=20)
+                out = res.stdout.strip()
+                if out and os.path.isdir(out):
+                    chosen_path = out
+            except Exception:
+                pass
+
+    if chosen_path:
+        return jsonify({"ok": True, "path": chosen_path})
+    return jsonify({"ok": False, "path": None})
+
+
+@app.route("/api/shutdown", methods=["POST"])
+def shutdown_server():
+    """Gracefully stop the server process."""
+    def _delayed_exit():
+        time.sleep(0.4)
+        os._exit(0)
+
+    threading.Thread(target=_delayed_exit, daemon=True).start()
+    return jsonify({"ok": True, "message": "Home File Analyzer Studio has stopped."})
+
+
+def find_free_port(start_port=5050, max_attempts=50):
+    import socket
+    for port in range(start_port, start_port + max_attempts):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            try:
+                s.bind(("127.0.0.1", port))
+                return port
+            except OSError:
+                continue
+    raise RuntimeError("No free port available in range.")
+
+
+def open_browser_when_ready(port, timeout=10.0):
+    url = f"http://127.0.0.1:{port}"
+    start = time.time()
+    while time.time() - start < timeout:
+        try:
+            with urllib.request.urlopen(f"{url}/platform", timeout=0.5) as resp:
+                if resp.status == 200:
+                    break
+        except Exception:
+            time.sleep(0.15)
+    try:
+        webbrowser.open(url)
+    except Exception:
+        pass
 
 
 @app.route("/delete", methods=["POST"])
@@ -459,9 +1308,24 @@ def delete_files():
 
 
 if __name__ == "__main__":
-    print(f"🏠 Home File Analyzer")
+    import argparse
+    parser = argparse.ArgumentParser(description="Home File Analyzer Studio")
+    parser.add_argument("--port", type=int, default=None, help="Port to run server on")
+    parser.add_argument("--no-browser", action="store_true", help="Don't open browser automatically")
+    args = parser.parse_args()
+
+    port = args.port or find_free_port(5050)
+    print("=" * 60)
+    print("  Home File Analyzer — Studio Mode")
+    print("=" * 60)
     print(f"   Platform:  {PLATFORM['os']}")
     print(f"   Shell:     {SHELL}")
     print(f"   Home:      {HOME_FOLDER}")
-    print(f"\n   Open:      http://127.0.0.1:5050\n")
-    app.run(host="127.0.0.1", port=5050, debug=False)
+    print(f"   URL:       http://127.0.0.1:{port}")
+    print("=" * 60)
+    print("   Opening browser... (Press Ctrl+C or click Quit Studio to stop)\n")
+
+    if not args.no_browser:
+        threading.Thread(target=open_browser_when_ready, args=(port,), daemon=True).start()
+
+    app.run(host="127.0.0.1", port=port, debug=False, threaded=True)

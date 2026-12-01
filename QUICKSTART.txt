@@ -5,10 +5,15 @@
 WHAT IT DOES
 ──────────────────────────────────────────────────────────────────────────────
 Scan your folders and see:
-  • Which file types take up the most space
-  • Your largest individual files  
-  • Files you've changed recently
+  • An interactive treemap/sunburst you can drill into, drive → folder → file
+  • Which folders and file categories take up the most space
+  • Your largest individual files
+  • Files you've changed recently, and files not accessed in a long time
   • Old files untouched for 1+ year (cleanup candidates)
+  • Duplicate files and the space they waste
+  • Space consumers: node_modules, Docker, package/browser caches, VMs,
+    Downloads, logs, and build artifacts
+  • Reclaimable caches/logs separately from risky user/system/VM space
 
 Works on: Windows, macOS, Linux
 Works on: PowerShell, Command Prompt, Git Bash, bash, zsh, Fish, etc.
@@ -33,13 +38,20 @@ INSTALL (Any OS, Any Shell)
 RUN
 ──────────────────────────────────────────────────────────────────────────────
 
-1. Start the analyzer:
+STUDIO MODE (Recommended — Auto-Opens Browser):
+   $ python studio.py          # Windows
+   $ python3 studio.py         # macOS / Linux
+   Automatically allocates a port and pops open your default web browser!
+
+CLI / SERVER MODE:
    $ python3 analyzer.py
+   Open http://127.0.0.1:5050 in your browser.
 
-2. Open your browser:
-   http://127.0.0.1:5050
+BUILD STANDALONE INSTALLERS (No Python needed for users):
+   $ python pack.py            # Windows installer (.exe) or Mac DMG (.dmg)
+   $ python pack.py --onefile  # Single portable .exe (Windows)
 
-3. Hit Ctrl+C in the terminal to stop
+Quit anytime by clicking "Quit Studio" in the browser header or Ctrl+C in terminal.
 
 
 HOW TO USE
@@ -52,13 +64,25 @@ HOW TO USE
   - Windows:       C:\Users\You\Downloads   or   ~/Downloads (both work!)
   - Relative:      ./subfolder
 
-• Check "Skip hidden & system folders" (default) to hide clutter
-  Uncheck to see everything (including .git, node_modules, AppData, etc.)
+• "Skip system clutter (keep caches)" is on by default. It skips hidden system
+  junk and .git, but still enters cache, package, Docker, and VM folders so
+  their space can be measured. Uncheck it to include absolutely everything.
 
-• Three tabs after scanning:
-  - Largest:  Files taking up the most space
-  - Recently changed:  Files you've modified recently
-  - Old & heavy:  Haven't touched in 1+ year (candidates for cleanup)
+• After scanning:
+  - Storage map:  treemap or sunburst; click folders to drill in,
+    use the breadcrumb to go back, select an item to reveal it
+  - Space consumers:  reclaimable vs review vs risky, with top paths
+  - File types / Folders:  switch the left panel to see extensions or folder sizes
+  - All files:  sort/filter by size, modified age, access age, type, duplicates
+  - Recent:  Files you've modified recently
+  - Old & heavy:  Haven't touched in the stale window (default 1 year)
+  - Duplicates:  Identical files (enable "Find duplicates" before scanning)
+
+• Tune the stale window, filter/sort file lists, and export the report as
+  JSON or CSV from the results header.
+
+• Click a folder row to drill into it. Use "Open" to reveal a file in your
+  file manager. The app never deletes anything.
 
 
 FEATURES
@@ -68,7 +92,10 @@ FEATURES
 ✓ Cross-shell (bash, zsh, PowerShell, cmd.exe, Git Bash, Fish, etc.)
 ✓ Auto-detects your OS and shell (shown in header)
 ✓ Accepts paths in any format — forward or backslashes, tilde expansion
-✓ Smart folder exclusions for all platforms (dev clutter, system folders)
+✓ Treemap and sunburst drill-down views (no chart library or CDN)
+✓ Common space-consumer detection with reclaimable/risky risk groups
+✓ Filters for size, age, access date, file type, and duplicate status
+✓ Smart folder exclusions for all platforms (system clutter, .git)
 ✓ Human-readable sizes (B, KB, MB, GB, TB)
 ✓ Color-coded storage breakdown by file type
 ✓ One-page web UI — no installation needed beyond Flask

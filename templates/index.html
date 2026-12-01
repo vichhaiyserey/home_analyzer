@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Home File Analyzer</title>
+<title>Home File Analyzer Studio</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -175,7 +176,7 @@
     padding:22px 28px;
   }
   header.top .wrap{
-    max-width:1040px;
+    max-width:1180px;
     margin:0 auto;
     display:flex;
     align-items:baseline;
@@ -196,7 +197,7 @@
   }
 
   main{
-    max-width:1040px;
+    max-width:1180px;
     margin:0 auto;
     padding:28px 28px 60px;
   }
@@ -214,6 +215,7 @@
   }
   .scan-row input[type=text]{
     flex:1;
+    min-width:0;
     font-family:'IBM Plex Mono', monospace;
     font-size:13.5px;
     padding:11px 13px;
@@ -227,7 +229,7 @@
     border-color:var(--teal);
     background:#fff;
   }
-  .scan-row button{
+  .btn{
     font-family:'IBM Plex Sans', sans-serif;
     font-weight:600;
     font-size:13.5px;
@@ -238,9 +240,71 @@
     color:#fff;
     cursor:pointer;
     transition:background .15s ease;
+    white-space:nowrap;
   }
-  .scan-row button:hover{background:#195b4b;}
-  .scan-row button:disabled{background:#9DBEB5; cursor:default;}
+  .btn:hover{background:#195b4b;}
+  .btn:disabled{background:#9DBEB5; cursor:default;}
+  .btn.cancel{
+    background:var(--clay);
+  }
+  .btn.cancel:hover{background:#a3501f;}
+  .btn.secondary{
+    background:#EAECE8;
+    color:var(--ink);
+    border:1px solid var(--border);
+  }
+  .btn.secondary:hover{
+    background:#DFE2DC;
+    border-color:#C2C6BE;
+  }
+  .btn.secondary:disabled{
+    background:#F2F3F0;
+    color:#A0A49E;
+    border-color:var(--border);
+  }
+
+  .studio-badge{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.14);
+    padding:3px 10px;
+    border-radius:20px;
+    font-size:11.5px;
+    font-family:'IBM Plex Mono', monospace;
+    color:#D4D9D5;
+  }
+  .pulse-dot{
+    width:7px;
+    height:7px;
+    border-radius:50%;
+    background:#4EBA85;
+    box-shadow:0 0 6px #4EBA85;
+    animation:pulse-anim 2s infinite ease-in-out;
+  }
+  @keyframes pulse-anim{
+    0%{ transform:scale(0.9); opacity:0.75; }
+    50%{ transform:scale(1.2); opacity:1; }
+    100%{ transform:scale(0.9); opacity:0.75; }
+  }
+  .btn-quit{
+    background:transparent;
+    border:1px solid rgba(255,255,255,0.22);
+    color:#D4D9D5;
+    font-size:11.5px;
+    padding:4px 11px;
+    border-radius:6px;
+    cursor:pointer;
+    font-family:'IBM Plex Sans', sans-serif;
+    font-weight:500;
+    transition:all .15s ease;
+  }
+  .btn-quit:hover{
+    background:#C4622D;
+    border-color:#C4622D;
+    color:#fff;
+  }
 
   .controls-bottom{
     display:flex;
@@ -248,7 +312,7 @@
     justify-content:space-between;
     margin-top:12px;
     flex-wrap:wrap;
-    gap:10px;
+    gap:12px;
   }
   .shortcuts{
     display:flex;
@@ -267,6 +331,12 @@
   }
   .chip:hover{border-color:var(--teal); color:var(--teal);}
 
+  .options{
+    display:flex;
+    align-items:center;
+    gap:16px;
+    flex-wrap:wrap;
+  }
   .toggle{
     display:flex;
     align-items:center;
@@ -276,6 +346,18 @@
     user-select:none;
   }
   .toggle input{accent-color:var(--teal);}
+  .num-input{
+    width:64px;
+    padding:4px 6px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    border:1px solid var(--border);
+    border-radius:5px;
+    background:#FBFBFA;
+    color:var(--ink);
+    outline:none;
+  }
+  .num-input:focus{border-color:var(--teal); background:#fff;}
 
   .error-msg{
     display:none;
@@ -288,16 +370,65 @@
     font-size:13px;
   }
 
+  /* --- loading --- */
+  .loading{
+    display:none;
+    align-items:center;
+    gap:10px;
+    margin-top:20px;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    font-family:'IBM Plex Mono', monospace;
+    overflow:hidden;
+  }
+  .loading .spin{
+    width:13px; height:13px;
+    border:2px solid var(--border);
+    border-top-color:var(--teal);
+    border-radius:50%;
+    animation:spin .7s linear infinite;
+    flex-shrink:0;
+  }
+  .loading .current{
+    color:#9A9D97;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
   /* --- results --- */
   #results{display:none; margin-top:26px;}
 
+  .result-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-bottom:16px;
+  }
   .root-line{
     font-family:'IBM Plex Mono', monospace;
     font-size:12.5px;
     color:var(--ink-soft);
-    margin-bottom:16px;
   }
   .root-line b{color:var(--ink);}
+  .root-line .meta{color:#9A9D97;}
+  .export-btns{display:flex; gap:7px;}
+
+  .mini-btn{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    padding:4px 9px;
+    border-radius:5px;
+    border:1px solid var(--border);
+    background:#FBFBFA;
+    color:var(--ink-soft);
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .mini-btn:hover{border-color:var(--teal); color:var(--teal);}
 
   /* segmented storage bar */
   .storage-bar{
@@ -329,9 +460,9 @@
   /* stat cards */
   .stats{
     display:grid;
-    grid-template-columns:repeat(4, 1fr);
+    grid-template-columns:repeat(6, 1fr);
     gap:12px;
-    margin-bottom:28px;
+    margin-bottom:20px;
   }
   .stat-card{
     background:var(--paper);
@@ -352,6 +483,27 @@
     font-weight:600;
   }
   .stat-card.warn .value{color:var(--clay);}
+  .stat-card.safe .value{color:var(--teal);}
+
+  /* callouts */
+  .callout{
+    display:none;
+    margin-bottom:20px;
+    padding:12px 16px;
+    border-radius:var(--radius);
+    font-size:13px;
+  }
+  .callout b{font-family:'IBM Plex Mono', monospace;}
+  .callout.stale{
+    background:var(--clay-soft);
+    border:1px solid #EAC3AC;
+    color:#8A3F16;
+  }
+  .callout.dupes{
+    background:var(--teal-soft);
+    border:1px solid #B9D5CC;
+    color:#155445;
+  }
 
   /* two column layout */
   .grid{
@@ -359,6 +511,9 @@
     grid-template-columns:340px 1fr;
     gap:20px;
     align-items:start;
+  }
+  @media (max-width:960px){
+    .stats{grid-template-columns:repeat(3,1fr);}
   }
   @media (max-width:760px){
     .grid{grid-template-columns:1fr;}
@@ -394,11 +549,76 @@
   table.ext-table .ext-name{font-family:'IBM Plex Mono', monospace; display:flex; align-items:center; gap:8px;}
   table.ext-table .ext-size{text-align:right; font-family:'IBM Plex Mono', monospace; color:var(--ink-soft); white-space:nowrap;}
 
+  /* folder list */
+  .subhead{
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--ink-soft);
+    padding:12px 16px 6px;
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+  }
+  .subhead .count{
+    font-family:'IBM Plex Mono', monospace;
+    text-transform:none;
+    letter-spacing:0;
+    color:#9A9D97;
+  }
+  .folder-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:9px 16px;
+    border-bottom:1px solid var(--border);
+    font-size:12.5px;
+    cursor:pointer;
+  }
+  .folder-row:last-child{border-bottom:none;}
+  .folder-row:hover{background:#FAFBF9;}
+  .folder-row .fname{
+    flex:1;
+    min-width:0;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .folder-row .fname small{
+    display:block;
+    font-size:10.5px;
+    color:#9A9D97;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .folder-row .fbar{
+    width:52px;
+    height:6px;
+    background:#EDEEEA;
+    border-radius:3px;
+    overflow:hidden;
+    flex-shrink:0;
+  }
+  .folder-row .fbar span{
+    display:block;
+    height:100%;
+    background:var(--teal);
+  }
+  .folder-row .fmeta{
+    text-align:right;
+    font-family:'IBM Plex Mono', monospace;
+    color:var(--ink-soft);
+    white-space:nowrap;
+    flex-shrink:0;
+    width:70px;
+  }
+
   /* tabs */
   .tabs{display:flex; border-bottom:1px solid var(--border);}
   .tab-btn{
     flex:1;
-    padding:12px 10px;
+    padding:12px 6px;
     text-align:center;
     font-size:12.5px;
     font-weight:600;
@@ -407,10 +627,42 @@
     color:var(--ink-soft);
     cursor:pointer;
     border-bottom:2px solid transparent;
+    white-space:nowrap;
   }
   .tab-btn.active{color:var(--teal); border-bottom-color:var(--teal);}
   .tab-panel{display:none;}
   .tab-panel.active{display:block;}
+
+  .filter-row{
+    display:flex;
+    gap:8px;
+    padding:10px 12px;
+    border-bottom:1px solid var(--border);
+    background:#FBFBFA;
+  }
+  .filter-row input{
+    flex:1;
+    min-width:0;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    padding:6px 9px;
+    border:1px solid var(--border);
+    border-radius:5px;
+    background:#fff;
+    color:var(--ink);
+    outline:none;
+  }
+  .filter-row input:focus{border-color:var(--teal);}
+  .filter-row select{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    padding:6px 7px;
+    border:1px solid var(--border);
+    border-radius:5px;
+    background:#fff;
+    color:var(--ink-soft);
+    outline:none;
+  }
 
   .file-row{
     display:flex;
@@ -436,6 +688,8 @@
     overflow:hidden;
     text-overflow:ellipsis;
     white-space:nowrap;
+    flex:1;
+    min-width:0;
   }
   .file-row .fpath{
     display:block;
@@ -446,39 +700,248 @@
     text-overflow:ellipsis;
     white-space:nowrap;
   }
+  .file-row .fright{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-shrink:0;
+  }
   .file-row .fmeta{
     text-align:right;
     font-family:'IBM Plex Mono', monospace;
     color:var(--ink-soft);
     white-space:nowrap;
-    flex-shrink:0;
   }
   .file-row .fmeta b{color:var(--ink); font-weight:600;}
 
   .empty-note{padding:18px 16px; font-size:12.5px; color:var(--ink-soft);}
 
-  .stale-callout{
-    display:none;
-    margin-bottom:20px;
+  .dup-card{
     padding:12px 16px;
-    background:var(--clay-soft);
-    border:1px solid #EAC3AC;
-    border-radius:var(--radius);
-    font-size:13px;
-    color:#8A3F16;
+    border-bottom:1px solid var(--border);
+    font-size:12.5px;
   }
-  .stale-callout b{font-family:'IBM Plex Mono', monospace;}
-
-  .loading{
-    display:none;
-    margin-top:20px;
-    font-size:13px;
+  .dup-card:last-child{border-bottom:none;}
+  .dup-head{
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:6px;
+  }
+  .dup-head .dup-title{font-weight:600;}
+  .dup-head .dup-waste{
+    font-family:'IBM Plex Mono', monospace;
+    color:var(--clay);
+    font-weight:600;
+  }
+  .dup-path{
+    display:block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
     color:var(--ink-soft);
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .dup-path .mini-btn{float:right; margin-left:8px;}
+
+  /* --- storage map --- */
+  .explorer-panel{margin-bottom:20px;}
+  .explorer-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    padding:13px 16px;
+    border-bottom:1px solid var(--border);
+    flex-wrap:wrap;
+  }
+  .explorer-title{font-size:13px; font-weight:600;}
+  .breadcrumb{
+    display:flex;
+    flex-wrap:wrap;
+    gap:4px;
+    align-items:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    margin-top:3px;
+  }
+  .crumb{
+    background:none;
+    border:none;
+    color:var(--teal);
+    cursor:pointer;
+    padding:0;
+    font:inherit;
+  }
+  .crumb:hover{text-decoration:underline;}
+  .crumb.current{color:var(--ink); cursor:default; text-decoration:none;}
+  .crumb-sep{color:#B5B9B3;}
+  .view-toggle{display:flex; gap:6px;}
+  .view-toggle .mini-btn.active{
+    border-color:var(--teal);
+    color:var(--teal);
+    background:var(--teal-soft);
+  }
+  .explorer-body{padding:12px 16px 14px;}
+  .map-wrap{position:relative; width:100%;}
+  #treemapSvg{display:block; width:100%; height:460px;}
+  #sunburstSvg{display:block; width:100%; max-width:520px; height:440px; margin:0 auto;}
+  .tmap-cell{
+    cursor:pointer;
+    stroke:var(--paper);
+    stroke-width:1.5;
+    transition:opacity .12s ease;
+  }
+  .tmap-cell:hover{opacity:.82;}
+  .tmap-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    fill:#fff;
+    pointer-events:none;
+  }
+  .sun-arc{
+    cursor:pointer;
+    stroke:var(--paper);
+    stroke-width:1;
+    transition:opacity .12s ease;
+  }
+  .sun-arc:hover{opacity:.8;}
+  .sun-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    fill:#fff;
+    pointer-events:none;
+  }
+  .sun-center{fill:var(--ink);}
+  .sun-center-text{
+    fill:#F5F6F3;
+    text-anchor:middle;
     font-family:'IBM Plex Mono', monospace;
   }
+  .map-hint{font-size:11px; color:#9A9D97; margin-top:6px;}
+  .node-detail{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-top:10px;
+    min-height:24px;
+    font-size:12px;
+    color:var(--ink-soft);
+  }
+  .node-detail b{color:var(--ink); font-family:'IBM Plex Mono', monospace;}
+  .node-detail .path{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:#9A9D97;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    flex:1;
+    min-width:0;
+  }
+
+  /* --- space consumers --- */
+  .consumers-panel{margin-bottom:20px;}
+  .risk-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:12px;
+    padding:14px 16px 8px;
+  }
+  @media (max-width:860px){.risk-grid{grid-template-columns:1fr;}}
+  .risk-col{
+    border:1px solid var(--border);
+    border-radius:8px;
+    overflow:hidden;
+    background:#FBFBFA;
+  }
+  .risk-col.safe{border-color:#B9D5CC; background:#F3F8F6;}
+  .risk-col.review{border-color:#EAD7B8; background:#FDF9F1;}
+  .risk-col.risky{border-color:#EAC3AC; background:#FDF4EF;}
+  .risk-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    padding:10px 12px;
+    border-bottom:1px solid var(--border);
+  }
+  .risk-head .rt{font-size:11px; text-transform:uppercase; letter-spacing:.05em; font-weight:600;}
+  .risk-head .rs{font-family:'IBM Plex Mono', monospace; font-size:13px; font-weight:600;}
+  .risk-note{
+    padding:8px 12px;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    border-bottom:1px solid var(--border);
+  }
+  .consumer-group{padding:9px 12px; border-bottom:1px solid var(--border);}
+  .consumer-group:last-child{border-bottom:none;}
+  .cg-head{display:flex; justify-content:space-between; gap:8px; font-size:12.5px; font-weight:600;}
+  .cg-size{font-family:'IBM Plex Mono', monospace; white-space:nowrap;}
+  .cg-note{font-size:11px; color:var(--ink-soft); margin:3px 0 5px;}
+  .cg-path{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:8px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:var(--ink-soft);
+    padding:2px 0;
+  }
+  .cg-path span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .consumer-note{padding:8px 16px 14px; font-size:11px; color:#9A9D97;}
+
+  /* --- extended file filters --- */
+  .filter-row{
+    display:flex;
+    flex-direction:column;
+    gap:7px;
+    padding:10px 12px;
+    border-bottom:1px solid var(--border);
+    background:#FBFBFA;
+  }
+  .filter-line{display:flex; gap:7px; flex-wrap:wrap; align-items:center;}
+  .filter-line input{flex:1; min-width:150px;}
+  .filter-line select{flex:0 0 auto;}
+  .filter-count{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:#9A9D97;
+    margin-left:auto;
+  }
+  .pill{
+    display:inline-block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:9.5px;
+    padding:1px 5px;
+    border-radius:100px;
+    border:1px solid var(--border);
+    color:var(--ink-soft);
+    background:#FBFBFA;
+    margin-left:4px;
+    vertical-align:1px;
+  }
+  .pill.dupe{color:var(--clay); border-color:#EAC3AC; background:var(--clay-soft);}
+  .file-row .fmeta .muted{color:#9A9D97; font-size:10px;}
+  .show-more{
+    display:block;
+    width:100%;
+    padding:10px;
+    border:none;
+    border-top:1px solid var(--border);
+    background:#FBFBFA;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    color:var(--teal);
+    cursor:pointer;
+  }
+  .show-more:hover{background:var(--teal-soft);}
 
   footer{
-    max-width:1040px;
+    max-width:1180px;
     margin:0 auto;
     padding:0 28px 40px;
     font-size:11.5px;
@@ -490,8 +953,15 @@
 
 <header class="top">
   <div class="wrap">
-    <h1>Home File Analyzer</h1>
-    <span class="tag" id="headerTag">local scan · nothing leaves your machine</span>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+      <h1>Home File Analyzer</h1>
+      <span class="studio-badge" title="Local Studio Mode"><span class="pulse-dot"></span>Studio Mode</span>
+      <span class="tag" id="headerTag">local scan · nothing leaves your machine</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px;">
+      <span class="tag mono" id="studioHostTag" style="color:#AEB4B0;font-size:12px;"></span>
+      <button class="btn-quit" onclick="quitStudio()" title="Stop the local Studio server">Quit Studio</button>
+    </div>
   </div>
 </header>
 
@@ -500,27 +970,50 @@
   <div class="scan-box">
     <div class="scan-row">
       <input type="text" id="pathInput" class="mono" value="{{ home }}" placeholder="/Users/you/Downloads" autocomplete="off" title="Use forward slashes (/) or backslashes (\) — both work. Supports ~/home paths too.">
-      <button id="scanBtn" onclick="runScan()">Scan</button>
+      <button id="browseBtn" class="btn secondary" type="button" onclick="browseFolder()" title="Select folder using system dialog">Browse...</button>
+      <button id="scanBtn" class="btn" onclick="runScan()">Scan</button>
+      <button id="cancelBtn" class="btn cancel" onclick="cancelScan()" style="display:none">Cancel</button>
     </div>
     <div class="controls-bottom">
       <div class="shortcuts">
         {% for s in shortcuts %}
-        <span class="chip" onclick="setPath('{{ s.path }}')">{{ s.label }}</span>
+        <span class="chip" data-path="{{ s.path }}">{{ s.label }}</span>
         {% endfor %}
       </div>
-      <label class="toggle">
-        <input type="checkbox" id="excludeSystem" checked>
-        Skip hidden &amp; system folders
-      </label>
+      <div class="options">
+        <label class="toggle" title="Skips hidden system clutter and .git, but still enters cache, package, Docker, and VM folders so they can be measured.">
+          <input type="checkbox" id="excludeSystem" checked>
+          Skip system clutter (keep caches)
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="findDuplicates">
+          Find duplicates
+        </label>
+        <label class="toggle">
+          Stale after
+          <input type="number" id="staleDays" class="num-input" value="365" min="1" max="36500">
+          days
+        </label>
+      </div>
     </div>
     <div class="error-msg" id="errorMsg"></div>
   </div>
 
-  <div class="loading" id="loading">scanning…</div>
+  <div class="loading" id="loading">
+    <span class="spin"></span>
+    <span id="loadingText">scanning…</span>
+    <span class="current" id="loadingCurrent"></span>
+  </div>
 
   <div id="results">
 
-    <div class="root-line">Last scanned: <b id="rootPath"></b></div>
+    <div class="result-head">
+      <div class="root-line">Last scanned: <b id="rootPath"></b> <span class="meta" id="scanMeta"></span></div>
+      <div class="export-btns">
+        <button class="mini-btn" onclick="exportJson()">Export JSON</button>
+        <button class="mini-btn" onclick="exportCsv()">Export CSV</button>
+      </div>
+    </div>
 
     <div class="storage-bar" id="storageBar"></div>
     <div class="legend" id="legend"></div>
@@ -530,6 +1023,18 @@
         <div class="label">Total size</div>
         <div class="value" id="statSize">—</div>
       </div>
+      <div class="stat-card safe">
+        <div class="label">Reclaimable</div>
+        <div class="value" id="statReclaim">—</div>
+      </div>
+      <div class="stat-card warn">
+        <div class="label">Risky / review</div>
+        <div class="value" id="statRisk">—</div>
+      </div>
+      <div class="stat-card warn">
+        <div class="label" id="statStaleLabel">Untouched 1yr+</div>
+        <div class="value" id="statStale">—</div>
+      </div>
       <div class="stat-card">
         <div class="label">Files</div>
         <div class="value" id="statFiles">—</div>
@@ -538,29 +1043,113 @@
         <div class="label">Folders</div>
         <div class="value" id="statFolders">—</div>
       </div>
-      <div class="stat-card warn">
-        <div class="label">Untouched 1yr+</div>
-        <div class="value" id="statStale">—</div>
+    </div>
+
+    <div class="callout stale" id="staleCallout"></div>
+    <div class="callout dupes" id="dupeCallout"></div>
+
+    <div class="panel explorer-panel">
+      <div class="explorer-head">
+        <div>
+          <div class="explorer-title">Storage map</div>
+          <div class="breadcrumb" id="breadcrumb"></div>
+        </div>
+        <div class="view-toggle">
+          <button class="mini-btn active" id="viewTreemap" onclick="setExplorerView('treemap')">Treemap</button>
+          <button class="mini-btn" id="viewSunburst" onclick="setExplorerView('sunburst')">Sunburst</button>
+        </div>
+      </div>
+      <div class="explorer-body">
+        <div id="treemapWrap" class="map-wrap">
+          <svg id="treemapSvg" role="img" aria-label="Treemap of storage usage"></svg>
+        </div>
+        <div id="sunburstWrap" class="map-wrap" style="display:none">
+          <svg id="sunburstSvg" viewBox="0 0 480 480" role="img" aria-label="Sunburst of storage usage"></svg>
+        </div>
+        <div class="map-hint">Click a folder to drill in · use the breadcrumb to go back · selecting an item shows its path and a reveal button.</div>
+        <div class="node-detail" id="nodeDetail"></div>
       </div>
     </div>
 
-    <div class="stale-callout" id="staleCallout"></div>
+    <div class="panel consumers-panel">
+      <h2>Space consumers <span class="count" id="consumerCount"></span></h2>
+      <div class="risk-grid" id="riskGrid"></div>
+      <div class="consumer-note">Risk groups can overlap where one folder sits inside another (for example, caches inside Downloads). This app only reveals space — it never deletes anything.</div>
+    </div>
 
     <div class="grid">
       <div class="panel">
-        <h2>By file type <span class="count" id="extCount"></span></h2>
-        <table class="ext-table" id="extTable"><tbody></tbody></table>
+        <div class="tabs">
+          <button class="tab-btn active" data-ltab="types" onclick="switchLeftTab('types')">File types</button>
+          <button class="tab-btn" data-ltab="folders" onclick="switchLeftTab('folders')">Folders</button>
+        </div>
+        <div id="lpanel-types">
+          <div class="subhead">By file type <span class="count" id="extCount"></span></div>
+          <table class="ext-table" id="extTable"><tbody></tbody></table>
+        </div>
+        <div id="lpanel-folders" style="display:none">
+          <div class="subhead">Top-level folders</div>
+          <div id="topFolders"></div>
+          <div class="subhead">Largest folders</div>
+          <div id="allFolders"></div>
+        </div>
       </div>
 
       <div class="panel">
         <div class="tabs">
-          <button class="tab-btn active" data-tab="largest" onclick="switchTab('largest')">Largest</button>
-          <button class="tab-btn" data-tab="recent" onclick="switchTab('recent')">Recently changed</button>
+          <button class="tab-btn active" data-tab="largest" onclick="switchTab('largest')">All files</button>
+          <button class="tab-btn" data-tab="recent" onclick="switchTab('recent')">Recent</button>
           <button class="tab-btn" data-tab="stale" onclick="switchTab('stale')">Old &amp; heavy</button>
+          <button class="tab-btn" data-tab="duplicates" onclick="switchTab('duplicates')">Duplicates <span id="dupeTabCount"></span></button>
+        </div>
+        <div class="filter-row" id="filterRow">
+          <div class="filter-line">
+            <input type="text" id="fileSearch" placeholder="Filter name, path, category, or extension…" autocomplete="off">
+            <select id="fileSort">
+              <option value="default">Default order</option>
+              <option value="size-desc">Largest first</option>
+              <option value="size-asc">Smallest first</option>
+              <option value="date-desc">Modified: newest</option>
+              <option value="date-asc">Modified: oldest</option>
+              <option value="access-desc">Accessed: newest</option>
+              <option value="access-asc">Accessed: oldest</option>
+              <option value="name-asc">Name A–Z</option>
+              <option value="type-asc">File type</option>
+            </select>
+            <span class="filter-count" id="fileCount"></span>
+          </div>
+          <div class="filter-line">
+            <select id="fileCategory"><option value="">All types</option></select>
+            <select id="fileMinSize">
+              <option value="0">Any size</option>
+              <option value="10485760">≥ 10 MB</option>
+              <option value="104857600">≥ 100 MB</option>
+              <option value="1073741824">≥ 1 GB</option>
+            </select>
+            <select id="fileAge">
+              <option value="">Any age</option>
+              <option value="new-30">Modified &lt; 30 days</option>
+              <option value="old-90">Modified &gt; 90 days</option>
+              <option value="old-365">Modified &gt; 1 year</option>
+              <option value="old-1095">Modified &gt; 3 years</option>
+            </select>
+            <select id="fileAccess">
+              <option value="">Any access</option>
+              <option value="new-30">Accessed &lt; 30 days</option>
+              <option value="old-90">Accessed &gt; 90 days</option>
+              <option value="old-365">Accessed &gt; 1 year</option>
+            </select>
+            <select id="fileDup">
+              <option value="">Any duplicate status</option>
+              <option value="only">Duplicates only</option>
+              <option value="unique">Unique only</option>
+            </select>
+          </div>
         </div>
         <div class="tab-panel active" id="tab-largest"></div>
         <div class="tab-panel" id="tab-recent"></div>
         <div class="tab-panel" id="tab-stale"></div>
+        <div class="tab-panel" id="tab-duplicates"></div>
       </div>
     </div>
 
@@ -605,36 +1194,483 @@
 
 <script>
 const PALETTE = ['#1F6F5C', '#3A5A8C', '#C98A2C', '#C4622D', '#7C5295', '#6B8F71', '#9A9D97', '#5B6B7A'];
+const CATEGORY_ORDER = ['Images', 'Video', 'Audio', 'Documents', 'Archives', 'Code', 'Other'];
+const EMPTY_TEXT = {
+  largest: 'No files match those filters.',
+  recent: 'No files match those filters.',
+  stale: 'Nothing untouched that long — nicely kept.',
+  duplicates: 'No duplicate files found (1 MB+).',
+};
 
-let PLATFORM_INFO = { os: '?', shell: '?' };
+let PLATFORM_INFO = { os: '?', shell: '?', home: '' };
 let SELECTED_FILES = new Map(); // Map of filePath -> {size, name}
+let LAST_DATA = null;
+let FILE_INDEX = [];
+let FILE_INDEX_TOTAL = 0;
+let DUPLICATES_DATA = null;
+let STALE_CUTOFF = 0;
+let ACTIVE_TAB = 'largest';
+let CURRENT_JOB = null;
+let POLL_TIMER = null;
+let RENDER_LIMIT = 200;
+let EXPLORER_VIEW = 'treemap';
+let EXPLORER_NODE = null;
+let NODE_BY_PATH = new Map();
+let NODE_PARENT = new Map();
 
-// Fetch platform info on load
+function categoryColor(name){
+  const i = CATEGORY_ORDER.indexOf(name);
+  return PALETTE[(i < 0 ? CATEGORY_ORDER.length - 1 : i) % PALETTE.length];
+}
+
+function escapeHtml(s){
+  const div = document.createElement('div');
+  div.textContent = s == null ? '' : String(s);
+  return div.innerHTML;
+}
+
+function humanSize(n){
+  if(!n) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+  let value = Number(n);
+  let unit = 0;
+  while(value >= 1024 && unit < units.length - 1){
+    value /= 1024;
+    unit++;
+  }
+  return `${value.toFixed(unit === 0 ? 0 : (value < 10 ? 1 : 0))} ${units[unit]}`;
+}
+
+function shortName(s, limit){
+  s = String(s == null ? '' : s);
+  return s.length > limit ? s.slice(0, limit - 1) + '…' : s;
+}
+
+function hashColor(name){
+  let hash = 0;
+  const text = String(name || '');
+  for(let i = 0; i < text.length; i++) hash = ((hash << 5) - hash + text.charCodeAt(i)) | 0;
+  return PALETTE[Math.abs(hash) % PALETTE.length];
+}
+
+function indexTree(node, parent){
+  if(!node) return;
+  if(node.path){
+    NODE_BY_PATH.set(node.path, node);
+    NODE_PARENT.set(node.path, parent);
+  }
+  (node.children || []).forEach(child => indexTree(child, node));
+}
+
+function getAncestors(node){
+  const chain = [];
+  let current = node;
+  while(current){
+    chain.unshift(current);
+    current = NODE_PARENT.get(current.path) || null;
+  }
+  return chain;
+}
+
+function selectNode(node){
+  const detail = document.getElementById('nodeDetail');
+  if(!node){
+    detail.innerHTML = '';
+    return;
+  }
+  const rootSize = LAST_DATA && LAST_DATA.tree ? LAST_DATA.tree.size : 0;
+  const pct = rootSize ? ((node.size / rootSize) * 100).toFixed(1) : '0.0';
+  const reveal = node.path
+    ? `<button class="mini-btn reveal-btn" data-path="${encodeURIComponent(node.path)}">Reveal</button>`
+    : '';
+  detail.innerHTML = `
+    <b>${escapeHtml(node.name || '(aggregate)')}</b>
+    <span>${humanSize(node.size)} · ${pct}% of scan</span>
+    <span class="path" title="${escapeHtml(node.path || '')}">${escapeHtml(node.path || 'Multiple items')}</span>
+    ${reveal}
+  `;
+}
+
+function renderBreadcrumb(node){
+  const el = document.getElementById('breadcrumb');
+  const chain = getAncestors(node);
+  const parts = [];
+  chain.forEach((item, index) => {
+    const isLast = index === chain.length - 1;
+    const label = index === 0 ? (item.name || item.path) : item.name;
+    parts.push(`<button class="crumb ${isLast ? 'current' : ''}" data-crumb-path="${encodeURIComponent(item.path)}">${escapeHtml(shortName(label, 28))}</button>`);
+  });
+  el.innerHTML = parts.join('<span class="crumb-sep">/</span>');
+}
+
+function setExplorerView(view){
+  EXPLORER_VIEW = view;
+  document.getElementById('viewTreemap').classList.toggle('active', view === 'treemap');
+  document.getElementById('viewSunburst').classList.toggle('active', view === 'sunburst');
+  document.getElementById('treemapWrap').style.display = view === 'treemap' ? 'block' : 'none';
+  document.getElementById('sunburstWrap').style.display = view === 'sunburst' ? 'block' : 'none';
+  renderExplorer();
+}
+
+function drillTo(node){
+  if(!node) return;
+  EXPLORER_NODE = node;
+  selectNode(node);
+  renderExplorer();
+}
+
+function renderExplorer(){
+  if(!EXPLORER_NODE){
+    return;
+  }
+  renderBreadcrumb(EXPLORER_NODE);
+  if(EXPLORER_VIEW === 'treemap') renderTreemap(EXPLORER_NODE);
+  else renderSunburst(EXPLORER_NODE);
+}
+
+function worstRatio(row, side){
+  const sum = row.reduce((total, item) => total + item.area, 0);
+  const max = Math.max(...row.map(item => item.area));
+  const min = Math.min(...row.map(item => item.area));
+  if(sum <= 0 || min <= 0 || side <= 0) return Infinity;
+  const side2 = side * side;
+  const sum2 = sum * sum;
+  return Math.max((side2 * max) / sum2, sum2 / (side2 * min));
+}
+
+function squarify(items, x, y, width, height){
+  const total = items.reduce((sum, item) => sum + item.size, 0);
+  if(total <= 0) return [];
+  const area = width * height;
+  const remaining = items
+    .filter(item => item.size > 0)
+    .map(item => ({...item, area: (item.size / total) * area}));
+  const output = [];
+  let cx = x, cy = y, cw = width, ch = height;
+
+  while(remaining.length && cw > 0.5 && ch > 0.5){
+    const side = Math.min(cw, ch);
+    const row = [];
+    let best = Infinity;
+    while(remaining.length){
+      const test = row.concat(remaining[0]);
+      const ratio = worstRatio(test, side);
+      if(ratio <= best + 1e-9){
+        row.push(remaining.shift());
+        best = ratio;
+      } else {
+        break;
+      }
+    }
+    if(!row.length) row.push(remaining.shift());
+
+    const rowArea = row.reduce((sum, item) => sum + item.area, 0);
+    if(cw >= ch){
+      const rowWidth = ch ? rowArea / ch : 0;
+      let yy = cy;
+      row.forEach(item => {
+        const itemHeight = rowWidth ? item.area / rowWidth : 0;
+        output.push({...item, x: cx, y: yy, w: rowWidth, h: itemHeight});
+        yy += itemHeight;
+      });
+      cx += rowWidth;
+      cw -= rowWidth;
+    } else {
+      const rowHeight = cw ? rowArea / cw : 0;
+      let xx = cx;
+      row.forEach(item => {
+        const itemWidth = rowHeight ? item.area / rowHeight : 0;
+        output.push({...item, x: xx, y: cy, w: itemWidth, h: rowHeight});
+        xx += itemWidth;
+      });
+      cy += rowHeight;
+      ch -= rowHeight;
+    }
+  }
+  return output;
+}
+
+function renderTreemap(node){
+  const svg = document.getElementById('treemapSvg');
+  const wrap = document.getElementById('treemapWrap');
+  const width = Math.max(320, wrap.clientWidth || 800);
+  const height = 460;
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.setAttribute('width', width);
+  svg.setAttribute('height', height);
+  svg.innerHTML = '';
+
+  const children = (node.children || []).filter(child => child.size > 0);
+  if(!children.length){
+    svg.innerHTML = `<text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="#9A9D97" font-family="IBM Plex Mono, monospace" font-size="12">No child items to map here.</text>`;
+    return;
+  }
+
+  const rects = squarify(children, 0, 0, width, height);
+  const total = children.reduce((sum, child) => sum + child.size, 0);
+  const pieces = rects.map((rect, index) => {
+    const color = hashColor(rect.name + index);
+    const percent = total ? ((rect.size / total) * 100).toFixed(1) : '0.0';
+    const label = shortName(rect.name, Math.max(4, Math.floor(rect.w / 7)));
+    const pathAttr = rect.path ? `data-path="${encodeURIComponent(rect.path)}"` : '';
+    let labelSvg = '';
+    if(rect.w > 58 && rect.h > 26){
+      labelSvg += `<text class="tmap-label" x="${rect.x + 7}" y="${rect.y + 16}">${escapeHtml(label)}</text>`;
+    }
+    if(rect.w > 78 && rect.h > 46){
+      labelSvg += `<text class="tmap-label" x="${rect.x + 7}" y="${rect.y + 31}" style="fill:#E8EEEB">${humanSize(rect.size)}</text>`;
+    }
+    return `
+      <g>
+        <rect class="tmap-cell" ${pathAttr} x="${rect.x}" y="${rect.y}" width="${Math.max(0, rect.w - 1)}" height="${Math.max(0, rect.h - 1)}" rx="2" fill="${color}">
+          <title>${escapeHtml(rect.name)} — ${humanSize(rect.size)} (${percent}%)${rect.path ? '\n' + escapeHtml(rect.path) : ''}</title>
+        </rect>
+        ${labelSvg}
+      </g>`;
+  });
+  svg.innerHTML = pieces.join('');
+  svg.onclick = handleMapClick;
+}
+
+function sunburstChildren(node, limit){
+  const kids = (node.children || []).filter(child => child.size > 0);
+  if(kids.length <= limit) return kids;
+  const kept = kids.slice(0, limit - 1);
+  const rest = kids.slice(limit - 1);
+  kept.push({
+    name: `(${rest.length} more)`,
+    size: rest.reduce((sum, child) => sum + child.size, 0),
+    kind: 'other',
+    path: '',
+  });
+  return kept;
+}
+
+function arcPath(cx, cy, inner, outer, start, end){
+  const point = (radius, angle) => [
+    cx + radius * Math.cos(angle),
+    cy + radius * Math.sin(angle),
+  ];
+  const [x0, y0] = point(outer, start);
+  const [x1, y1] = point(outer, end);
+  const [x2, y2] = point(inner, end);
+  const [x3, y3] = point(inner, start);
+  const large = end - start > Math.PI ? 1 : 0;
+  return `M${x0},${y0} A${outer},${outer} 0 ${large} 1 ${x1},${y1} L${x2},${y2} A${inner},${inner} 0 ${large} 0 ${x3},${y3} Z`;
+}
+
+function renderSunburst(node){
+  const svg = document.getElementById('sunburstSvg');
+  svg.innerHTML = '';
+  const cx = 240, cy = 240;
+  const innerRadius = 58, midRadius = 128, outerRadius = 188;
+  const children = (node.children || []).filter(child => child.size > 0);
+  const total = children.reduce((sum, child) => sum + child.size, 0);
+
+  svg.innerHTML = `<circle class="sun-center" cx="${cx}" cy="${cy}" r="${innerRadius}"></circle>`;
+  if(!children.length || total <= 0){
+    svg.innerHTML += `<text class="sun-center-text" x="${cx}" y="${cy}" font-size="12">No children</text>`;
+    return;
+  }
+
+  const pieces = [];
+  let angle = -Math.PI / 2;
+  children.forEach((child, index) => {
+    const span = (child.size / total) * Math.PI * 2;
+    const gap = Math.min(0.012, span * 0.08);
+    const start = angle + gap;
+    const end = angle + span - gap;
+    const color = PALETTE[index % PALETTE.length];
+    if(end > start){
+      const pathAttr = child.path ? `data-path="${encodeURIComponent(child.path)}"` : '';
+      pieces.push(`<path class="sun-arc" ${pathAttr} d="${arcPath(cx, cy, innerRadius + 2, midRadius, start, end)}" fill="${color}"><title>${escapeHtml(child.name)} — ${humanSize(child.size)}</title></path>`);
+      if(span > 0.28){
+        const mid = (start + end) / 2;
+        const radius = (innerRadius + midRadius) / 2;
+        const x = cx + radius * Math.cos(mid);
+        const y = cy + radius * Math.sin(mid);
+        let rotation = (mid * 180) / Math.PI;
+        if(mid > Math.PI / 2 || mid < -Math.PI / 2) rotation += 180;
+        pieces.push(`<text class="sun-label" x="${x}" y="${y}" transform="rotate(${rotation} ${x} ${y})" text-anchor="middle">${escapeHtml(shortName(child.name, 15))}</text>`);
+      }
+    }
+
+    const grandChildren = sunburstChildren(child, 10);
+    const grandTotal = grandChildren.reduce((sum, item) => sum + item.size, 0) || 1;
+    let grandAngle = angle;
+    grandChildren.forEach(grandChild => {
+      const grandSpan = (grandChild.size / grandTotal) * span;
+      const grandStart = grandAngle + Math.min(0.006, grandSpan * 0.05);
+      const grandEnd = grandAngle + grandSpan - Math.min(0.006, grandSpan * 0.05);
+      if(grandEnd > grandStart){
+        const pathAttr = grandChild.path ? `data-path="${encodeURIComponent(grandChild.path)}"` : '';
+        pieces.push(`<path class="sun-arc" ${pathAttr} d="${arcPath(cx, cy, midRadius + 2, outerRadius, grandStart, grandEnd)}" fill="${color}" opacity="0.68"><title>${escapeHtml(grandChild.name)} — ${humanSize(grandChild.size)}</title></path>`);
+        if(grandSpan > 0.2){
+          const mid = (grandStart + grandEnd) / 2;
+          const radius = (midRadius + outerRadius) / 2;
+          const x = cx + radius * Math.cos(mid);
+          const y = cy + radius * Math.sin(mid);
+          let rotation = (mid * 180) / Math.PI;
+          if(mid > Math.PI / 2 || mid < -Math.PI / 2) rotation += 180;
+          pieces.push(`<text class="sun-label" x="${x}" y="${y}" transform="rotate(${rotation} ${x} ${y})" text-anchor="middle">${escapeHtml(shortName(grandChild.name, 13))}</text>`);
+        }
+      }
+      grandAngle += grandSpan;
+    });
+    angle += span;
+  });
+
+  const centerLabel = shortName(node.name || 'root', 16);
+  svg.innerHTML += pieces.join('');
+  svg.innerHTML += `
+    <text class="sun-center-text" x="${cx}" y="${cy - 6}" font-size="11">${escapeHtml(humanSize(node.size))}</text>
+    <text class="sun-center-text" x="${cx}" y="${cy + 10}" font-size="9" fill="#AEB4B0">${escapeHtml(centerLabel)}</text>
+  `;
+  svg.onclick = handleMapClick;
+}
+
+function handleMapClick(event){
+  const element = event.target.closest('[data-path]');
+  if(!element) return;
+  const node = NODE_BY_PATH.get(decodeURIComponent(element.dataset.path));
+  if(!node) return;
+  if(node.kind === 'dir' && node.children && node.children.length){
+    drillTo(node);
+  } else {
+    selectNode(node);
+  }
+}
+
+function renderConsumerGroup(group){
+  const paths = (group.paths || []).map(item => `
+    <div class="cg-path">
+      <span title="${escapeHtml(item.path)}">${escapeHtml(item.path)}</span>
+      <button class="mini-btn reveal-btn" data-path="${encodeURIComponent(item.path)}">Open</button>
+    </div>`).join('');
+  return `
+    <div class="consumer-group">
+      <div class="cg-head"><span>${escapeHtml(group.label)}</span><span class="cg-size">${group.size_h}</span></div>
+      <div class="cg-note">${escapeHtml(group.note)} · ${(group.count || 0).toLocaleString()} files</div>
+      ${paths}
+    </div>`;
+}
+
+function renderConsumers(space){
+  const grid = document.getElementById('riskGrid');
+  const consumers = (space && space.consumers) || [];
+  document.getElementById('consumerCount').textContent =
+    consumers.length ? `${consumers.length} categories` : '';
+
+  if(!consumers.length){
+    grid.innerHTML = '<div class="empty-note" style="grid-column:1/-1">No common space consumers detected in this scan. Try scanning a home folder or a drive root.</div>';
+    return;
+  }
+
+  const byRisk = { safe: [], review: [], risky: [] };
+  consumers.forEach(group => (byRisk[group.risk] || byRisk.risky).push(group));
+  const meta = {
+    safe: {
+      title: 'Reclaimable',
+      note: 'Caches and logs. Usually safe to clear, and regenerated automatically.',
+    },
+    review: {
+      title: 'Review first',
+      note: 'Regenerable, but may affect an active project or build. Never auto-selected.',
+    },
+    risky: {
+      title: 'Risky / keep',
+      note: 'User data, VMs, Docker volumes, and system files. Never auto-selected.',
+    },
+  };
+
+  grid.innerHTML = ['safe', 'review', 'risky'].map(risk => {
+    const groups = byRisk[risk];
+    const total = groups.reduce((sum, group) => sum + group.size, 0);
+    return `
+      <div class="risk-col ${risk}">
+        <div class="risk-head"><span class="rt">${meta[risk].title}</span><span class="rs">${humanSize(total)}</span></div>
+        <div class="risk-note">${meta[risk].note}</div>
+        ${groups.length ? groups.map(renderConsumerGroup).join('') : '<div class="empty-note">Nothing detected.</div>'}
+      </div>`;
+  }).join('');
+}
+
+function populateCategoryFilter(categories){
+  const select = document.getElementById('fileCategory');
+  const current = select.value;
+  select.innerHTML = '<option value="">All types</option>' + (categories || [])
+    .map(category => `<option value="${escapeHtml(category.category)}">${escapeHtml(category.category)}</option>`)
+    .join('');
+  select.value = current;
+}
+
 async function initPlatform(){
   try{
     const res = await fetch('/platform');
     PLATFORM_INFO = await res.json();
-    
-    // Update header tag with OS/shell info
-    const tag = document.getElementById('headerTag');
-    tag.textContent = `${PLATFORM_INFO.os} · ${PLATFORM_INFO.shell} · local scan`;
+    document.getElementById('headerTag').textContent =
+      `${PLATFORM_INFO.os} · ${PLATFORM_INFO.shell} · local scan`;
   } catch(err){
     console.warn('Could not fetch platform info');
   }
+  const hostTag = document.getElementById('studioHostTag');
+  if(hostTag){
+    hostTag.textContent = window.location.host;
+  }
 }
 
-// Normalize path — accept both / and \ on any platform
-// Python's Path.resolve() handles both transparently
+async function browseFolder(){
+  const btn = document.getElementById('browseBtn');
+  const originalText = btn.textContent;
+  btn.textContent = 'Opening...';
+  btn.disabled = true;
+  try{
+    const cur = document.getElementById('pathInput').value;
+    const res = await fetch('/api/browse-folder', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({initial_dir: cur})
+    });
+    const data = await res.json();
+    if(data.ok && data.path){
+      document.getElementById('pathInput').value = data.path;
+      runScan();
+    }
+  } catch(err){
+    console.error('Error opening folder chooser:', err);
+  } finally{
+    btn.textContent = originalText;
+    btn.disabled = false;
+  }
+}
+
+async function quitStudio(){
+  if(!confirm("Stop Home File Analyzer Studio and shut down the local server?")){
+    return;
+  }
+  try{
+    await fetch('/api/shutdown', {method: 'POST'});
+  } catch(e){}
+  document.body.innerHTML = `
+    <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#14181C;color:#F5F6F3;font-family:'IBM Plex Sans',sans-serif;text-align:center;padding:24px;">
+      <div style="max-width:440px;background:#202529;padding:36px;border-radius:12px;border:1px solid #32383E;box-shadow:0 12px 30px rgba(0,0,0,0.4);">
+        <div style="font-size:38px;margin-bottom:12px;">👋</div>
+        <h2 style="margin:0 0 8px;font-size:20px;font-weight:600;">Studio Shut Down</h2>
+        <p style="color:#AEB4B0;font-size:14px;line-height:1.5;margin:0 0 20px;">The local Home File Analyzer Studio server has been safely stopped. You can now close this browser tab.</p>
+        <button onclick="window.close()" style="background:#1F6F5C;color:#fff;border:none;padding:10px 22px;border-radius:6px;font-weight:600;font-size:13.5px;cursor:pointer;">Close Tab</button>
+      </div>
+    </div>
+  `;
+}
+
 function normalizePath(p){
   if(!p) return '';
-  // Preserve the path as-is; Python handles forward/back slashes on all platforms
   return p.trim();
 }
 
-// Expand ~ to home folder (works on all platforms via backend)
 function expandPath(p){
   if(p.startsWith('~')){
-    return p.replace('~', PLATFORM_INFO.home);
+    return p.replace('~', PLATFORM_INFO.home || '');
   }
   return p;
 }
@@ -644,223 +1680,39 @@ function setPath(p){
   runScan();
 }
 
+function switchLeftTab(name){
+  document.querySelectorAll('[data-ltab]').forEach(b => b.classList.toggle('active', b.dataset.ltab === name));
+  document.getElementById('lpanel-types').style.display = name === 'types' ? 'block' : 'none';
+  document.getElementById('lpanel-folders').style.display = name === 'folders' ? 'block' : 'none';
+}
+
 function switchTab(name){
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  ACTIVE_TAB = name;
+  RENDER_LIMIT = 200;
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.getElementById('tab-' + name).classList.add('active');
+  document.getElementById('filterRow').style.display = name === 'duplicates' ? 'none' : 'flex';
+  if(name !== 'duplicates') renderFileTab(name);
 }
 
-function escapeHtml(s){
-  const div = document.createElement('div');
-  div.textContent = s;
-  return div.innerHTML;
-}
-
-function toggleFileSelection(filePath, size, name, checkbox){
-  if(checkbox.checked){
-    SELECTED_FILES.set(filePath, {size, name});
-  } else {
-    SELECTED_FILES.delete(filePath);
-  }
-  updateToolbar();
-  
-  // Update visual state of row
-  const rows = document.querySelectorAll('.file-row');
-  rows.forEach(row => {
-    const ckbox = row.querySelector('input[type=checkbox]');
-    if(ckbox && ckbox.dataset.path === filePath){
-      row.classList.toggle('selected', checkbox.checked);
-    }
-  });
-}
-
-function clearSelection(){
-  SELECTED_FILES.clear();
-  document.querySelectorAll('.file-row input[type=checkbox]').forEach(cb => {
-    cb.checked = false;
-  });
-  document.querySelectorAll('.file-row').forEach(r => r.classList.remove('selected'));
-  updateToolbar();
-}
-
-function updateToolbar(){
-  const toolbar = document.getElementById('deleteToolbar');
-  const count = SELECTED_FILES.size;
-  
-  if(count === 0){
-    toolbar.classList.remove('visible');
-    return;
-  }
-  
-  toolbar.classList.add('visible');
-  
-  // Update count and size
-  let totalSize = 0;
-  SELECTED_FILES.forEach(f => totalSize += f.size);
-  
-  document.getElementById('selectedCount').textContent = count;
-  document.getElementById('selectedPlural').textContent = count === 1 ? '' : 's';
-  document.getElementById('selectedSize').textContent = human_size(totalSize);
-}
-
-function confirmDelete(){
-  const modal = document.getElementById('deleteModal');
-  const count = SELECTED_FILES.size;
-  
-  // Build preview list
-  let totalSize = 0;
-  let preview = '';
-  let idx = 0;
-  for(let [path, file] of SELECTED_FILES){
-    if(idx < 10){
-      preview += `<div>${escapeHtml(file.name)}</div>`;
-    }
-    totalSize += file.size;
-    idx++;
-  }
-  if(idx > 10){
-    preview += `<div style="color:var(--gray); font-style:italic;">+ ${idx - 10} more file${idx - 10 === 1 ? '' : 's'}</div>`;
-  }
-  
-  // Update modal
-  document.getElementById('modalCount').textContent = count;
-  document.getElementById('modalPlural').textContent = count === 1 ? '' : 's';
-  document.getElementById('modalSize').textContent = human_size(totalSize);
-  document.getElementById('deleteListPreview').innerHTML = preview;
-  
-  modal.classList.add('visible');
-}
-
-function closeDeleteModal(){
-  document.getElementById('deleteModal').classList.remove('visible');
-}
-
-async function executeDelete(){
-  const modal = document.getElementById('deleteModal');
-  const toolbar = document.getElementById('deleteToolbar');
-  const errorMsg = document.getElementById('errorMsg');
-  const paths = Array.from(SELECTED_FILES.keys());
-  
-  // Disable confirm button during deletion
-  const confirmBtn = document.querySelector('.modal-confirm');
-  const originalText = confirmBtn.textContent;
-  confirmBtn.disabled = true;
-  confirmBtn.textContent = 'Deleting…';
-  
-  try{
-    const res = await fetch('/delete', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({files: paths})
-    });
-    const data = await res.json();
-    
-    if(!res.ok){
-      throw new Error(data.error || 'Deletion failed');
-    }
-    
-    // Success: show message
-    const deleted = data.count_deleted || 0;
-    const failed = data.count_failed || 0;
-    
-    closeDeleteModal();
-    SELECTED_FILES.clear();
-    updateToolbar();
-    
-    // Clear checkboxes from UI
-    document.querySelectorAll('.file-row input[type=checkbox]').forEach(cb => {
-      cb.checked = false;
-    });
-    document.querySelectorAll('.file-row').forEach(r => r.classList.remove('selected'));
-    
-    // Show result message
-    let message = `✓ Successfully deleted ${deleted} file${deleted === 1 ? '' : 's'} (${data.total_freed})`;
-    if(failed > 0){
-      message += ` — ${failed} file${failed === 1 ? '' : 's'} could not be deleted (see below)`;
-    }
-    
-    errorMsg.textContent = message;
-    errorMsg.style.display = 'block';
-    errorMsg.style.background = '#E7F0ED';
-    errorMsg.style.borderColor = '#B5D9D0';
-    errorMsg.style.color = '#195b4b';
-    
-    // If there were failures, show them
-    if(failed > 0 && data.failed){
-      console.warn('Failed deletions:', data.failed);
-      let failText = 'Failed to delete:\n';
-      data.failed.slice(0, 5).forEach(f => {
-        failText += `  • ${f.path}: ${f.reason}\n`;
-      });
-      if(data.failed.length > 5){
-        failText += `  ... and ${data.failed.length - 5} more`;
-      }
-      alert(failText);
-    }
-  } catch(err){
-    errorMsg.textContent = `Error during deletion: ${err.message}`;
-    errorMsg.style.display = 'block';
-    errorMsg.style.background = 'var(--clay-soft)';
-    errorMsg.style.borderColor = '#EAC3AC';
-    errorMsg.style.color = '#8A3F16';
-  } finally {
-    confirmBtn.disabled = false;
-    confirmBtn.textContent = originalText;
-  }
-}
-
-function human_size(num_bytes){
-  let size = parseFloat(num_bytes);
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  for(let unit of units){
-    if(size < 1024) return `${size.toFixed(1)} ${unit}`;
-    size /= 1024;
-  }
-  return `${size.toFixed(1)} PB`;
-}
-
-function renderFileList(containerId, files, emptyText){
-  const el = document.getElementById(containerId);
-  if(!files || files.length === 0){
-    el.innerHTML = `<div class="empty-note">${emptyText}</div>`;
-    return;
-  }
-  el.innerHTML = files.map(f => {
-    const isSelected = SELECTED_FILES.has(f.path);
-    return `
-    <div class="file-row${isSelected ? ' selected' : ''}">
-      <input 
-        type="checkbox" 
-        data-path="${escapeHtml(f.path)}"
-        ${isSelected ? 'checked' : ''}
-        onchange="toggleFileSelection('${f.path.replace(/'/g, "\\'")}', ${f.size}, '${f.name.replace(/'/g, "\\'")}', this)"
-      >
-      <div class="fname">
-        ${escapeHtml(f.name)}
-        <span class="fpath">${escapeHtml(f.path)}</span>
-      </div>
-      <div class="fmeta"><b>${f.size_h}</b><br>${f.mtime_h}</div>
-    </div>
-  `}).join('');
-}
-
-function renderStorageBar(extBreakdown){
+function renderStorageBar(categories){
   const bar = document.getElementById('storageBar');
   const legend = document.getElementById('legend');
   bar.innerHTML = '';
   legend.innerHTML = '';
-  extBreakdown.forEach((e, i) => {
-    const color = PALETTE[i % PALETTE.length];
+  categories.forEach(e => {
+    const color = categoryColor(e.category);
     const seg = document.createElement('div');
     seg.className = 'seg';
     seg.style.width = Math.max(e.pct, 0.6) + '%';
     seg.style.background = color;
-    seg.title = `.${e.ext} — ${e.size_h}`;
+    seg.title = `${e.category} — ${e.size_h}`;
     bar.appendChild(seg);
 
     const item = document.createElement('div');
     item.className = 'item';
-    item.innerHTML = `<span class="dot" style="background:${color}"></span>.${escapeHtml(e.ext)} · ${e.pct}%`;
+    item.innerHTML = `<span class="dot" style="background:${color}"></span>${escapeHtml(e.category)} · ${e.pct}%`;
     legend.appendChild(item);
   });
 }
@@ -868,110 +1720,475 @@ function renderStorageBar(extBreakdown){
 function renderExtTable(extBreakdown){
   const tbody = document.querySelector('#extTable tbody');
   document.getElementById('extCount').textContent = extBreakdown.length + ' types';
-  tbody.innerHTML = extBreakdown.map((e, i) => `
+  tbody.innerHTML = extBreakdown.map(e => `
     <tr>
-      <td class="ext-name"><span class="dot" style="background:${PALETTE[i % PALETTE.length]}"></span>.${escapeHtml(e.ext)}
+      <td class="ext-name"><span class="dot" style="background:${categoryColor(e.category)}"></span>.${escapeHtml(e.ext)}
         <span style="color:var(--ink-soft); font-family:'IBM Plex Sans',sans-serif;">(${e.count})</span></td>
       <td class="ext-size">${e.size_h}</td>
     </tr>
   `).join('');
 }
 
+function renderFolders(data){
+  const top = document.getElementById('topFolders');
+  if(!data.top_folders || !data.top_folders.length){
+    top.innerHTML = '<div class="empty-note">No subfolders found.</div>';
+  } else {
+    top.innerHTML = data.top_folders.map(f => folderRow(f, f.name)).join('');
+  }
+
+  const all = document.getElementById('allFolders');
+  if(!data.largest_folders || !data.largest_folders.length){
+    all.innerHTML = '<div class="empty-note">No subfolders found.</div>';
+  } else {
+    all.innerHTML = data.largest_folders.map(f => folderRow(f, f.rel)).join('');
+  }
+}
+
+function folderRow(f, label){
+  const isRootFiles = f.path === LAST_DATA.root && f.name.startsWith('(');
+  const path = encodeURIComponent(f.path);
+  return `
+    <div class="folder-row" data-path="${path}" title="${isRootFiles ? 'Scan the root folder again' : 'Click to scan this folder'}">
+      <span class="fname">${escapeHtml(label)}${f.rel && f.rel !== f.name ? `<small>${escapeHtml(f.name)}</small>` : ''}</span>
+      <span class="fbar"><span style="width:${Math.max(f.pct, 1)}%"></span></span>
+      <span class="fmeta">${f.size_h}</span>
+    </div>
+  `;
+}
+
+function compareFiles(mode){
+  if(mode === 'size-desc') return (a, b) => b.size - a.size;
+  if(mode === 'size-asc') return (a, b) => a.size - b.size;
+  if(mode === 'date-desc') return (a, b) => b.mtime - a.mtime;
+  if(mode === 'date-asc') return (a, b) => a.mtime - b.mtime;
+  if(mode === 'access-desc') return (a, b) => b.atime - a.atime;
+  if(mode === 'access-asc') return (a, b) => a.atime - b.atime;
+  if(mode === 'name-asc') return (a, b) => a.name.localeCompare(b.name);
+  if(mode === 'type-asc') return (a, b) =>
+    String(a.category || '').localeCompare(String(b.category || '')) ||
+    String(a.ext || '').localeCompare(String(b.ext || '')) ||
+    b.size - a.size;
+  return null;
+}
+
+function baseFilesForTab(key){
+  let files = FILE_INDEX.slice();
+  if(key === 'stale'){
+    const cutoff = STALE_CUTOFF || ((Date.now() / 1000) - (365 * 86400));
+    files = files.filter(file => file.mtime < cutoff);
+  }
+  return files;
+}
+
+function filterByAge(files, mode, field){
+  if(!mode) return files;
+  const now = Date.now() / 1000;
+  if(mode.startsWith('new-')){
+    const days = parseInt(mode.slice(4), 10) || 30;
+    return files.filter(file => {
+      const value = file[field] || 0;
+      return value > 0 && value > now - (days * 86400);
+    });
+  }
+  if(mode.startsWith('old-')){
+    const days = parseInt(mode.slice(4), 10) || 90;
+    return files.filter(file => {
+      const value = file[field] || 0;
+      return value > 0 && value < now - (days * 86400);
+    });
+  }
+  return files;
+}
+
+function visibleFiles(key){
+  let files = baseFilesForTab(key);
+  const query = document.getElementById('fileSearch').value.trim().toLowerCase();
+  if(query){
+    files = files.filter(file =>
+      `${file.name} ${file.path} ${file.ext || ''} ${file.category || ''}`
+        .toLowerCase().includes(query)
+    );
+  }
+
+  const category = document.getElementById('fileCategory').value;
+  if(category) files = files.filter(file => file.category === category);
+
+  const minSize = parseInt(document.getElementById('fileMinSize').value, 10) || 0;
+  if(minSize) files = files.filter(file => file.size >= minSize);
+
+  files = filterByAge(files, document.getElementById('fileAge').value, 'mtime');
+  files = filterByAge(files, document.getElementById('fileAccess').value, 'atime');
+
+  const duplicateMode = document.getElementById('fileDup').value;
+  if(duplicateMode === 'only') files = files.filter(file => file.duplicate);
+  if(duplicateMode === 'unique') files = files.filter(file => !file.duplicate);
+
+  let mode = document.getElementById('fileSort').value;
+  if(mode === 'default'){
+    mode = key === 'recent'
+      ? 'date-desc'
+      : key === 'stale' ? 'size-desc' : 'size-desc';
+  }
+  const sorter = compareFiles(mode);
+  if(sorter) files.sort(sorter);
+  return files;
+}
+
+function renderFileRow(file){
+  const badges = [];
+  if(file.duplicate) badges.push('<span class="pill dupe">duplicate</span>');
+  if(file.category && file.category !== 'Other'){
+    badges.push(`<span class="pill">${escapeHtml(file.category)}</span>`);
+  }
+  if(file.ext) badges.push(`<span class="pill">.${escapeHtml(file.ext)}</span>`);
+  return `
+    <div class="file-row">
+      <div class="fname">
+        ${escapeHtml(file.name)} ${badges.join('')}
+        <span class="fpath">${escapeHtml(file.path)}</span>
+      </div>
+      <div class="fright">
+        <div class="fmeta"><b>${file.size_h}</b><br><span class="muted">mod ${file.mtime_h} · acc ${file.atime_h}</span></div>
+        <button class="mini-btn reveal-btn" data-path="${encodeURIComponent(file.path)}">Open</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderFileTab(key){
+  const el = document.getElementById('tab-' + key);
+  const files = visibleFiles(key);
+  document.getElementById('fileCount').textContent =
+    `${files.length.toLocaleString()} file${files.length === 1 ? '' : 's'}`;
+
+  if(!files.length){
+    let message = EMPTY_TEXT[key] || 'No files found.';
+    if(document.getElementById('fileDup').value === 'only' &&
+       (!DUPLICATES_DATA || !DUPLICATES_DATA.count)){
+      message = 'No duplicate data yet — enable “Find duplicates” and scan again.';
+    }
+    el.innerHTML = `<div class="empty-note">${escapeHtml(message)}</div>`;
+    return;
+  }
+
+  const shown = files.slice(0, RENDER_LIMIT);
+  const more = files.length - shown.length;
+  el.innerHTML = shown.map(renderFileRow).join('') + (more > 0
+    ? `<button class="show-more" onclick="showMoreFiles()">Show ${Math.min(200, more).toLocaleString()} more · ${files.length.toLocaleString()} total</button>`
+    : '');
+}
+
+function showMoreFiles(){
+  RENDER_LIMIT += 200;
+  renderFileTab(ACTIVE_TAB);
+}
+
+function renderDuplicates(duplicates){
+  const el = document.getElementById('tab-duplicates');
+  const label = document.getElementById('dupeTabCount');
+  const groups = (duplicates && duplicates.groups) || [];
+  label.textContent = duplicates && duplicates.count ? `(${duplicates.count})` : '';
+
+  if(!groups.length){
+    el.innerHTML = `<div class="empty-note">${EMPTY_TEXT.duplicates}</div>`;
+    return;
+  }
+  el.innerHTML = groups.map(group => `
+    <div class="dup-card">
+      <div class="dup-head">
+        <span class="dup-title">${group.count} copies · ${group.size_h} each</span>
+        <span class="dup-waste">${group.wasted_h} wasted</span>
+      </div>
+      ${group.files.map(file => `<span class="dup-path">${escapeHtml(file.path)}<button class="mini-btn reveal-btn" data-path="${encodeURIComponent(file.path)}">Open</button></span>`).join('')}
+    </div>
+  `).join('') + (duplicates.truncated
+    ? '<div class="empty-note">Hashing limit reached — showing partial results.</div>' : '');
+}
+
+function renderResults(data){
+  LAST_DATA = data;
+  FILE_INDEX = data.file_index || [];
+  FILE_INDEX_TOTAL = data.file_index_total || FILE_INDEX.length;
+  DUPLICATES_DATA = data.duplicates || null;
+  STALE_CUTOFF = (Date.now() / 1000) - ((data.stale_days || 365) * 86400);
+
+  document.getElementById('rootPath').textContent = data.root;
+  const indexNote = data.file_index_truncated
+    ? ` · ${(data.file_index || []).length.toLocaleString()} of ${data.total_files.toLocaleString()} files indexed`
+    : '';
+  document.getElementById('scanMeta').textContent =
+    `· ${data.scanned_at} · ${data.scan_seconds}s · ${data.skipped} skipped${indexNote}`;
+  document.getElementById('results').style.display = 'block';
+
+  document.getElementById('statSize').textContent = data.total_size_h;
+  document.getElementById('statFiles').textContent = data.total_files.toLocaleString();
+  document.getElementById('statFolders').textContent = data.total_folders.toLocaleString();
+  document.getElementById('statStale').textContent = data.stale_total_size_h;
+  document.getElementById('statStaleLabel').textContent =
+    data.stale_days === 365 ? 'Untouched 1yr+' : `Untouched ${data.stale_days}d+`;
+
+  const space = data.consumer_space || {};
+  const totals = space.risk_totals || {};
+  const safe = (totals.safe && totals.safe.size) || 0;
+  const review = (totals.review && totals.review.size) || 0;
+  const risky = (totals.risky && totals.risky.size) || 0;
+  document.getElementById('statReclaim').textContent = humanSize(safe);
+  document.getElementById('statRisk').textContent = humanSize(review + risky);
+
+  renderStorageBar(data.category_breakdown || []);
+  renderExtTable(data.ext_breakdown || []);
+  renderFolders(data);
+  populateCategoryFilter(data.category_breakdown || []);
+  renderConsumers(space);
+  renderDuplicates(data.duplicates);
+
+  NODE_BY_PATH = new Map();
+  NODE_PARENT = new Map();
+  EXPLORER_NODE = data.tree || null;
+  if(EXPLORER_NODE) indexTree(EXPLORER_NODE, null);
+  if(EXPLORER_NODE){
+    selectNode(EXPLORER_NODE);
+    renderExplorer();
+  }
+
+  if(ACTIVE_TAB === 'duplicates') switchTab('largest');
+  else switchTab(ACTIVE_TAB);
+
+  const staleCallout = document.getElementById('staleCallout');
+  if(data.stale_count > 0){
+    staleCallout.style.display = 'block';
+    staleCallout.innerHTML = `<b>${data.stale_total_size_h}</b> sits in ${data.stale_count.toLocaleString()} files untouched for over ${data.stale_days} days. Check the "Old &amp; heavy" tab before you clean anything up.`;
+  } else {
+    staleCallout.style.display = 'none';
+  }
+
+  const dupeCallout = document.getElementById('dupeCallout');
+  if(data.duplicates && data.duplicates.count > 0){
+    dupeCallout.style.display = 'block';
+    dupeCallout.innerHTML = `<b>${data.duplicates.wasted_h}</b> is tied up in ${data.duplicates.count} duplicate groups (${data.duplicates.file_count.toLocaleString()} files). See the "Duplicates" tab.`;
+  } else {
+    dupeCallout.style.display = 'none';
+  }
+
+  document.getElementById('results').style.display = 'block';
+}
+
+function setScanning(on){
+  const scanBtn = document.getElementById('scanBtn');
+  const cancelBtn = document.getElementById('cancelBtn');
+  scanBtn.disabled = on;
+  scanBtn.textContent = on ? 'Scanning…' : 'Scan';
+  cancelBtn.style.display = on ? 'inline-block' : 'none';
+  document.getElementById('loading').style.display = on ? 'flex' : 'none';
+}
+
+function showError(msg){
+  const errorMsg = document.getElementById('errorMsg');
+  errorMsg.textContent = msg;
+  errorMsg.style.display = 'block';
+}
+
 async function runScan(){
   let path = document.getElementById('pathInput').value.trim();
-  if(!path){ return; }
-  
-  // Normalize and expand path for all platforms
-  path = normalizePath(path);
-  path = expandPath(path);
-  
-  const excludeSystem = document.getElementById('excludeSystem').checked;
-  const btn = document.getElementById('scanBtn');
-  const errorMsg = document.getElementById('errorMsg');
-  const loading = document.getElementById('loading');
-  const results = document.getElementById('results');
+  if(!path) return;
 
-  errorMsg.style.display = 'none';
-  results.style.display = 'none';
-  loading.style.display = 'block';
-  btn.disabled = true;
-  btn.textContent = 'Scanning…';
+  path = expandPath(normalizePath(path));
+
+  const staleDays = parseInt(document.getElementById('staleDays').value, 10) || 365;
+  const payload = {
+    path,
+    exclude_system: document.getElementById('excludeSystem').checked,
+    find_duplicates: document.getElementById('findDuplicates').checked,
+    stale_days: staleDays,
+  };
+
+  document.getElementById('errorMsg').style.display = 'none';
+  document.getElementById('loadingText').textContent = 'starting scan…';
+  document.getElementById('loadingCurrent').textContent = '';
+  setScanning(true);
 
   try{
     const res = await fetch('/scan', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({path, exclude_system: excludeSystem})
+      body: JSON.stringify(payload),
     });
     const data = await res.json();
-
     if(!res.ok){
-      let msg = data.error || 'Something went wrong.';
-      
-      // Provide OS-specific path examples for common errors
-      if(msg.includes('doesn\'t exist') || msg.includes('isn\'t a folder')){
-        let examples = '';
-        if(PLATFORM_INFO.os === 'Windows'){
-          examples = ' — try: C:\\Users\\YourName\\Downloads  or  ~/Downloads';
-        } else if(PLATFORM_INFO.os === 'macOS'){
-          examples = ' — try: ~/Downloads  or  ~/Documents';
-        } else {
-          examples = ' — try: ~/Downloads  or  ~/Documents  or  ~/snap';
-        }
-        msg = msg + examples;
-      }
-      
-      errorMsg.textContent = msg;
-      errorMsg.style.display = 'block';
+      setScanning(false);
+      showError(data.error || 'Something went wrong.');
       return;
     }
-
-    document.getElementById('rootPath').textContent = data.root;
-    document.getElementById('statSize').textContent = data.total_size_h;
-    document.getElementById('statFiles').textContent = data.total_files.toLocaleString();
-    document.getElementById('statFolders').textContent = data.total_folders.toLocaleString();
-    document.getElementById('statStale').textContent = data.stale_total_size_h;
-
-    renderStorageBar(data.ext_breakdown);
-    renderExtTable(data.ext_breakdown);
-    renderFileList('tab-largest', data.largest_files, 'No files found.');
-    renderFileList('tab-recent', data.recent_files, 'No files found.');
-    renderFileList('tab-stale', data.stale_files, 'Nothing untouched for a year or more — nicely kept.');
-
-    const staleCallout = document.getElementById('staleCallout');
-    if(data.stale_count > 0){
-      staleCallout.style.display = 'block';
-      staleCallout.innerHTML = `<b>${data.stale_total_size_h}</b> sits in ${data.stale_count.toLocaleString()} files untouched for over a year. Check the "Old &amp; heavy" tab before you clean anything up.`;
-    } else {
-      staleCallout.style.display = 'none';
-    }
-
-    results.style.display = 'block';
+    CURRENT_JOB = data.job_id;
+    pollScan();
   } catch(err){
-    errorMsg.textContent = 'Could not reach the scanner. Is analyzer.py still running?';
-    errorMsg.style.display = 'block';
-  } finally {
-    loading.style.display = 'none';
-    btn.disabled = false;
-    btn.textContent = 'Scan';
+    setScanning(false);
+    showError('Could not reach the scanner. Is analyzer.py still running?');
   }
 }
 
-// Close modal on Escape key
-document.addEventListener('keydown', (e) => {
-  if(e.key === 'Escape'){
-    closeDeleteModal();
+async function pollScan(){
+  if(!CURRENT_JOB) return;
+  try{
+    const res = await fetch('/scan/status/' + CURRENT_JOB);
+    const data = await res.json();
+
+    if(!res.ok){
+      setScanning(false);
+      showError(data.error || 'Scan job expired.');
+      return;
+    }
+
+    if(data.status === 'starting' || data.status === 'running'){
+      document.getElementById('loadingText').textContent =
+        `scanning · ${data.files_scanned.toLocaleString()} files`;
+      document.getElementById('loadingCurrent').textContent = data.current || '';
+      POLL_TIMER = setTimeout(pollScan, 400);
+      return;
+    }
+
+    setScanning(false);
+
+    if(data.status === 'done'){
+      document.getElementById('loadingText').textContent = 'scan complete';
+      renderResults(data.result);
+    } else if(data.status === 'cancelled'){
+      showError('Scan cancelled.');
+    } else {
+      let msg = data.error || 'Something went wrong.';
+      if(msg.includes("doesn't exist") || msg.includes("isn't a folder")){
+        if(PLATFORM_INFO.os === 'Windows'){
+          msg += ' — try: C:\\Users\\YourName\\Downloads  or  ~/Downloads';
+        } else if(PLATFORM_INFO.os === 'macOS'){
+          msg += ' — try: ~/Downloads  or  ~/Documents';
+        } else {
+          msg += ' — try: ~/Downloads  or  ~/Documents  or  ~/snap';
+        }
+      }
+      showError(msg);
+    }
+  } catch(err){
+    setScanning(false);
+    showError('Lost contact with the scanner while scanning.');
   }
+}
+
+async function cancelScan(){
+  if(!CURRENT_JOB) return;
+  try{
+    await fetch('/scan/cancel/' + CURRENT_JOB, {method: 'POST'});
+  } catch(err){}
+}
+
+async function revealPath(path){
+  try{
+    const res = await fetch('/reveal', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({path}),
+    });
+    if(!res.ok){
+      const data = await res.json();
+      showError(data.error || 'Could not open that location.');
+    }
+  } catch(err){
+    showError('Could not open that location.');
+  }
+}
+
+function download(filename, mime, text){
+  const blob = new Blob([text], {type: mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function exportJson(){
+  if(!LAST_DATA) return;
+  download('home-analyzer.json', 'application/json', JSON.stringify(LAST_DATA, null, 2));
+}
+
+function csvCell(value){
+  const s = value == null ? '' : String(value);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+function exportCsv(){
+  if(!LAST_DATA) return;
+  const rows = [['section', 'name', 'path', 'size_bytes', 'size_h', 'count', 'percent']];
+  (LAST_DATA.category_breakdown || []).forEach(c =>
+    rows.push(['category', c.category, '', c.size, c.size_h, c.count, c.pct]));
+  (LAST_DATA.ext_breakdown || []).forEach(e =>
+    rows.push(['file_type', '.' + e.ext, '', e.size, e.size_h, e.count, e.pct]));
+  (LAST_DATA.largest_folders || []).forEach(f =>
+    rows.push(['folder', f.rel, f.path, f.size, f.size_h, '', f.pct]));
+  ['largest_files', 'recent_files', 'stale_files'].forEach(key =>
+    (LAST_DATA[key] || []).forEach(f =>
+      rows.push([key, f.name, f.path, f.size, f.size_h, '', ''])));
+  ((LAST_DATA.consumer_space && LAST_DATA.consumer_space.consumers) || []).forEach(group => {
+    group.paths.forEach(item =>
+      rows.push([`consumer_${group.risk}_${group.id}`, group.label, item.path, item.size, item.size_h, item.file_count, '']));
+  });
+  (LAST_DATA.file_index || []).forEach(f =>
+    rows.push([
+      f.duplicate ? 'file_duplicate' : 'file',
+      f.name,
+      f.path,
+      f.size,
+      f.size_h,
+      f.category,
+      '',
+    ]));
+  (LAST_DATA.duplicates && LAST_DATA.duplicates.groups || []).forEach(g =>
+    g.files.forEach(f =>
+      rows.push(['duplicate', f.name, f.path, f.size, f.size_h, g.count, ''])));
+
+  const csv = rows.map(r => r.map(csvCell).join(',')).join('\n');
+  download('home-analyzer.csv', 'text/csv', csv);
+}
+
+document.addEventListener('click', (e) => {
+  const chip = e.target.closest('.chip');
+  if(chip){ setPath(chip.dataset.path); return; }
+
+  const crumb = e.target.closest('[data-crumb-path]');
+  if(crumb){
+    const node = NODE_BY_PATH.get(decodeURIComponent(crumb.dataset.crumbPath));
+    if(node) drillTo(node);
+    return;
+  }
+
+  const reveal = e.target.closest('.reveal-btn');
+  if(reveal){ revealPath(decodeURIComponent(reveal.dataset.path)); return; }
+
+  const folder = e.target.closest('.folder-row');
+  if(folder){ setPath(decodeURIComponent(folder.dataset.path)); }
 });
 
-// Close modal when clicking outside
-document.getElementById('deleteModal').addEventListener('click', (e) => {
-  if(e.target.id === 'deleteModal'){
-    closeDeleteModal();
-  }
+const filterIds = ['fileSearch', 'fileSort', 'fileCategory', 'fileMinSize', 'fileAge', 'fileAccess', 'fileDup'];
+filterIds.forEach(id => {
+  const element = document.getElementById(id);
+  const eventName = id === 'fileSearch' ? 'input' : 'change';
+  element.addEventListener(eventName, () => {
+    RENDER_LIMIT = 200;
+    if(ACTIVE_TAB !== 'duplicates') renderFileTab(ACTIVE_TAB);
+  });
 });
 
-// Initialize platform detection and auto-scan on load
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if(EXPLORER_NODE) renderExplorer();
+  }, 140);
+});
+
 window.addEventListener('DOMContentLoaded', async () => {
   await initPlatform();
   runScan();

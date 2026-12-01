@@ -1,0 +1,736 @@
+{
+  "edges": [
+    {
+      "attrs": {
+        "callee": "get_platform_info"
+      },
+      "confidence": 1.0,
+      "dst": "b9391cb9f9ce",
+      "evidence": [
+        {
+          "col": 11,
+          "line": 107,
+          "path": "analyzer.py"
+        }
+      ],
+      "kind": "calls",
+      "resolution": "exact",
+      "src": "1922214ff11b"
+    },
+    {
+      "attrs": {
+        "callee": "get_home_folder"
+      },
+      "confidence": 1.0,
+      "dst": "cd65f7ed10bc",
+      "evidence": [
+        {
+          "col": 14,
+          "line": 109,
+          "path": "analyzer.py"
+        }
+      ],
+      "kind": "calls",
+      "resolution": "exact",
+      "src": "1922214ff11b"
+    },
+    {
+      "attrs": {
+        "callee": "get_shell_info"
+      },
+      "confidence": 1.0,
+      "dst": "cfd5f24c6afe",
+      "evidence": [
+        {
+          "col": 8,
+          "line": 108,
+          "path": "analyzer.py"
+        }
+      ],
+      "kind": "calls",
+      "resolution": "exact",
+      "src": "1922214ff11b"
+    },
+    {
+      "attrs": {
+        "callee": "Flask",
+        "symbol": "flask.Flask"
+      },
+      "confidence": 0.85,
+      "dst": "f6e04fc179e7",
+      "evidence": [
+        {
+          "col": 6,
+          "line": 104,
+          "path": "analyzer.py"
+        },
+        {
+          "col": 4,
+          "line": 319,
+          "path": "analyzer.py"
+        }
+      ],
+      "kind": "calls",
+      "resolution": "import",
+      "src": "1922214ff11b"
+    },
+    {
+      "attrs": {
+        "callee": "scan_directory"
+      },
+      "confidence": 1.0,
+      "dst": "bc06678dc3ef",
+      "evidence": [
+        {
+          "col": 13,
+          "line": 307,
+          "path": "analyzer.py"
+        }
+      ],
+      "kind": "calls",
+      "resolution": "exact",
+      "src": "71e16971b857"
+    },
+    {
+      "attrs": {
+        "callee": "request.get_json",
+        "symbol": "flask.request.get_json"
+      },
+      "confidence": 0.85,
+      "dst": "f6e04fc179e7",
+      "evidence": [
+        {
+          "col": 11,
+          "line": 300,
+          "path": "analyzer.py"
+        },
+        {
+          "col": 15,
+          "line": 305,
+          "path": "analyzer.py"
+        },
+        {
+          "col": 15,
+          "line": 309,
+          "path": "analyzer.py"
+        },
+        {
+          "col": 11,
+          "line": 310,
+          "path": "analyzer.py"
+        }
+      ],
+      "kind": "calls",
+      "resolution": "import",
+      "src": "71e16971b857"
+    },
+    {
+      "attrs": {
+        "callee": "render_template",
+        "symbol": "flask.render_template"
+      },
+      "confidence": 0.85,
+      "dst": "f6e04fc179e7",
+      "evidence": [
+        {
+          "col": 11,
+          "line": 279,
+          "path": "analyzer.py"
+        }
+      ],
+      "kind": "calls",
+      "resolution": "import",
+      "src": "81386c4b752a"
+    },
+    {
+      "attrs": {
+        "callee": "human_size"
+      },
+      "confidence": 1.0,
+      "dst": "be4acda448bf",
+      "evidence": [
+        {
+          "col": 26,
+          "line": 190,
+          "path": "analyzer.py"
+        }
+      ],
+      "kind": "calls",
+      "resolution": "exact",
+      "src": "9d5a542ed678"
+    },
+    {
+      "attrs": {
+        "callee": "format_rows"
+      },
+      "confidence": 1.0,
+      "dst": "9d5a542ed678",
+      "evidence": [
+        {
+          "col": 20,
+          "line": 194,
+          "path": "analyzer.py"
+        },
+        {
+          "col": 19,
+          "line": 197,
+          "path": "analyzer.py"
+        },
+        {
+          "col": 18,
+          "line": 203,
+          "path": "analyzer.py"
+        }
+      ],
+      "kind": "calls",
+      "resolution": "exact",
+      "src": "bc06678dc3ef"
+    },
+    {
+      "attrs": {
+        "callee": "human_size"
+      },
+      "confidence": 1.0,
+      "dst": "be4acda448bf",
+      "evidence": [
+        {
+          "col": 26,
+          "line": 214,
+          "path": "analyzer.py"
+        },
+        {
+          "col": 22,
+          "line": 230,
+          "path": "analyzer.py"
+        },
+        {
+          "col": 24,
+          "line": 237,
+          "path": "analyzer.py"
+        },
+        {
+          "col": 30,
+          "line": 246,
+          "path": "analyzer.py"
+        }
+      ],
+      "kind": "calls",
+      "resolution": "exact",
+      "src": "bc06678dc3ef"
+    },
+    {
+      "attrs": {
+        "callee": "jsonify",
+        "symbol": "flask.jsonify"
+      },
+      "confidence": 0.85,
+      "dst": "f6e04fc179e7",
+      "evidence": [
+        {
+          "col": 11,
+          "line": 291,
+          "path": "analyzer.py"
+        }
+      ],
+      "kind": "calls",
+      "resolution": "import",
+      "src": "f51bf138f6a8"
+    },
+    {
+      "confidence": 1.0,
+      "dst": "71e16971b857",
+      "evidence": [
+        {
+          "col": 0,
+          "line": 299,
+          "path": "analyzer.py"
+        }
+      ],
+      "kind": "contains",
+      "resolution": "exact",
+      "src": "1922214ff11b"
+    },
+    {
+      "confidence": 1.0,
+      "dst": "81386c4b752a",
+      "evidence": [
+        {
+          "col": 0,
+          "line": 251,
+          "path": "analyzer.py"
+        }
+      ],
+      "kind": "contains",
+      "resolution": "exact",
+      "src": "1922214ff11b"
+    },
+    {
+      "confidence": 1.0,
+      "dst": "b9391cb9f9ce",
+      "evidence": [
+        {
+          "col": 0,
+          "line": 30,
+          "path": "analyzer.py"
+        }
+      ],
+      "kind": "contains",
+      "resolution": "exact",
+      "src": "1922214ff11b"
+    },
+    {
+      "confidence": 1.0,
+      "dst": "bc06678dc3ef",
+      "evidence": [
+        {
+          "col": 0,
+          "line": 141,
+          "path": "analyzer.py"
+        }
+      ],
+      "kind": "contains",
+      "resolution": "exact",
+      "src": "1922214ff11b"
+    },
+    {
+      "confidence": 1.0,
+      "dst": "be4acda448bf",
+      "evidence": [
+        {
+          "col": 0,
+          "line": 132,
+          "path": "analyzer.py"
+        }
+      ],
+      "kind": "contains",
+      "resolution": "exact",
+      "src": "1922214ff11b"
+    },
+    {
+      "confidence": 1.0,
+      "dst": "cd65f7ed10bc",
+      "evidence": [
+        {
+          "col": 0,
+          "line": 77,
+          "path": "analyzer.py"
+        }
+      ],
+      "kind": "contains",
+      "resolution": "exact",
+      "src": "1922214ff11b"
+    },
+    {
+      "confidence": 1.0,
+      "dst": "cfd5f24c6afe",
+      "evidence": [
+        {
+          "col": 0,
+          "line": 43,
+          "path": "analyzer.py"
+        }
+      ],
+      "kind": "contains",
+      "resolution": "exact",
+      "src": "1922214ff11b"
+    },
+    {
+      "confidence": 1.0,
+      "dst": "f51bf138f6a8",
+      "evidence": [
+        {
+          "col": 0,
+          "line": 289,
+          "path": "analyzer.py"
+        }
+      ],
+      "kind": "contains",
+      "resolution": "exact",
+      "src": "1922214ff11b"
+    },
+    {
+      "confidence": 1.0,
+      "dst": "9d5a542ed678",
+      "evidence": [
+        {
+          "col": 0,
+          "line": 188,
+          "path": "analyzer.py"
+        }
+      ],
+      "kind": "contains",
+      "resolution": "exact",
+      "src": "bc06678dc3ef"
+    },
+    {
+      "attrs": {
+        "names": [
+          "Flask",
+          "jsonify",
+          "render_template",
+          "request"
+        ],
+        "star": false
+      },
+      "confidence": 0.9,
+      "dst": "f6e04fc179e7",
+      "evidence": [
+        {
+          "col": 0,
+          "line": 20,
+          "path": "analyzer.py"
+        }
+      ],
+      "kind": "imports",
+      "resolution": "import",
+      "src": "1922214ff11b"
+    }
+  ],
+  "features": [
+    {
+      "description": "Feature `external` groups 1 external package(s).",
+      "files": [],
+      "id": "33d942f25fb8",
+      "name": "external",
+      "nodes": [
+        "f6e04fc179e7"
+      ]
+    },
+    {
+      "description": "Feature `root` groups 1 module(s), 6 function(s), 3 endpoint(s).",
+      "files": [
+        "analyzer.py"
+      ],
+      "id": "040800da0fb1",
+      "name": "root",
+      "nodes": [
+        "1922214ff11b",
+        "71e16971b857",
+        "81386c4b752a",
+        "9d5a542ed678",
+        "b9391cb9f9ce",
+        "bc06678dc3ef",
+        "be4acda448bf",
+        "cd65f7ed10bc",
+        "cfd5f24c6afe",
+        "f51bf138f6a8"
+      ]
+    }
+  ],
+  "findings": [],
+  "meta": {
+    "analysis": {
+      "dropped_nodes": 0,
+      "parse_errors": [],
+      "truncated": false,
+      "unresolved_count": 13
+    },
+    "branch": "main",
+    "commit": "e40162692ee0",
+    "dirty": false,
+    "dropped_nodes": 0,
+    "duplicate_modules": {},
+    "edge_count": 21,
+    "exclude": [],
+    "feature_count": 2,
+    "finding_count": 0,
+    "iac_files": 0,
+    "include": [],
+    "is_git": true,
+    "min_confidence": 0.5,
+    "name": "home_analyzer",
+    "node_count": 11,
+    "python_files": 1,
+    "tool": "gitdiagram",
+    "tool_version": "0.1.0",
+    "truncated": false,
+    "unresolved_count": 13,
+    "unresolved_samples": [
+      {
+        "kind": "call",
+        "line": 144,
+        "name": "root.exists",
+        "path": "analyzer.py",
+        "scope": "analyzer.scan_directory"
+      },
+      {
+        "kind": "call",
+        "line": 146,
+        "name": "root.is_dir",
+        "path": "analyzer.py",
+        "scope": "analyzer.scan_directory"
+      },
+      {
+        "kind": "call",
+        "line": 160,
+        "name": "d.startswith",
+        "path": "analyzer.py",
+        "scope": "analyzer.scan_directory"
+      },
+      {
+        "kind": "call",
+        "line": 167,
+        "name": "fpath.stat",
+        "path": "analyzer.py",
+        "scope": "analyzer.scan_directory"
+      },
+      {
+        "kind": "call",
+        "line": 177,
+        "name": "fpath.suffix.lower",
+        "path": "analyzer.py",
+        "scope": "analyzer.scan_directory"
+      },
+      {
+        "kind": "call",
+        "line": 181,
+        "name": "all_files.append",
+        "path": "analyzer.py",
+        "scope": "analyzer.scan_directory"
+      },
+      {
+        "kind": "call",
+        "line": 226,
+        "name": "top_ext.append",
+        "path": "analyzer.py",
+        "scope": "analyzer.scan_directory"
+      },
+      {
+        "kind": "call",
+        "line": 265,
+        "name": "path.exists",
+        "path": "analyzer.py",
+        "scope": "analyzer.index"
+      },
+      {
+        "kind": "call",
+        "line": 266,
+        "name": "shortcuts.append",
+        "path": "analyzer.py",
+        "scope": "analyzer.index"
+      },
+      {
+        "kind": "call",
+        "line": 276,
+        "name": "path.exists",
+        "path": "analyzer.py",
+        "scope": "analyzer.index"
+      },
+      {
+        "kind": "call",
+        "line": 277,
+        "name": "shortcuts.append",
+        "path": "analyzer.py",
+        "scope": "analyzer.index"
+      },
+      {
+        "kind": "call",
+        "line": 301,
+        "name": "data.get",
+        "path": "analyzer.py",
+        "scope": "analyzer.scan"
+      },
+      {
+        "kind": "call",
+        "line": 302,
+        "name": "data.get",
+        "path": "analyzer.py",
+        "scope": "analyzer.scan"
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "attrs": {
+        "modules": [
+          "flask"
+        ],
+        "symbols": [
+          "flask.Flask",
+          "flask.Flask.run",
+          "flask.jsonify",
+          "flask.render_template",
+          "flask.request.get_json"
+        ]
+      },
+      "doc": null,
+      "feature": "external",
+      "id": "f6e04fc179e7",
+      "kind": "external",
+      "line": null,
+      "name": "flask",
+      "path": null,
+      "qualname": "flask"
+    },
+    {
+      "attrs": {
+        "decorators": [
+          "app.route('/')"
+        ],
+        "routes": [
+          {
+            "method": "GET",
+            "path": "/"
+          }
+        ],
+        "trust_boundary": "ingress"
+      },
+      "doc": null,
+      "feature": "root",
+      "id": "81386c4b752a",
+      "kind": "endpoint",
+      "line": 251,
+      "name": "index",
+      "path": "analyzer.py",
+      "qualname": "analyzer.index"
+    },
+    {
+      "attrs": {
+        "decorators": [
+          "app.route('/platform', methods=['GET'])"
+        ],
+        "routes": [
+          {
+            "method": "GET",
+            "path": "/platform"
+          }
+        ],
+        "trust_boundary": "ingress"
+      },
+      "doc": "Return detected platform and shell info for the frontend.",
+      "feature": "root",
+      "id": "f51bf138f6a8",
+      "kind": "endpoint",
+      "line": 289,
+      "name": "platform_info",
+      "path": "analyzer.py",
+      "qualname": "analyzer.platform_info"
+    },
+    {
+      "attrs": {
+        "decorators": [
+          "app.route('/scan', methods=['POST'])"
+        ],
+        "routes": [
+          {
+            "method": "POST",
+            "path": "/scan"
+          }
+        ],
+        "security": [
+          "source"
+        ],
+        "trust_boundary": "ingress"
+      },
+      "doc": null,
+      "feature": "root",
+      "id": "71e16971b857",
+      "kind": "endpoint",
+      "line": 299,
+      "name": "scan",
+      "path": "analyzer.py",
+      "qualname": "analyzer.scan"
+    },
+    {
+      "attrs": {
+        "security": [
+          "env_read"
+        ]
+      },
+      "doc": "Get the user's home folder, cross-platform aware.\nTries multiple environment variables to handle all shells/OSes.",
+      "feature": "root",
+      "id": "cd65f7ed10bc",
+      "kind": "function",
+      "line": 77,
+      "name": "get_home_folder",
+      "path": "analyzer.py",
+      "qualname": "analyzer.get_home_folder"
+    },
+    {
+      "doc": "Detect OS and return platform metadata.",
+      "feature": "root",
+      "id": "b9391cb9f9ce",
+      "kind": "function",
+      "line": 30,
+      "name": "get_platform_info",
+      "path": "analyzer.py",
+      "qualname": "analyzer.get_platform_info"
+    },
+    {
+      "attrs": {
+        "security": [
+          "env_read"
+        ]
+      },
+      "doc": "Detect the shell (bash, zsh, PowerShell, cmd.exe, Git Bash, etc.).",
+      "feature": "root",
+      "id": "cfd5f24c6afe",
+      "kind": "function",
+      "line": 43,
+      "name": "get_shell_info",
+      "path": "analyzer.py",
+      "qualname": "analyzer.get_shell_info"
+    },
+    {
+      "attrs": {
+        "args": [
+          "num_bytes"
+        ]
+      },
+      "doc": null,
+      "feature": "root",
+      "id": "be4acda448bf",
+      "kind": "function",
+      "line": 132,
+      "name": "human_size",
+      "path": "analyzer.py",
+      "qualname": "analyzer.human_size"
+    },
+    {
+      "attrs": {
+        "args": [
+          "root_path",
+          "exclude_system"
+        ]
+      },
+      "doc": null,
+      "feature": "root",
+      "id": "bc06678dc3ef",
+      "kind": "function",
+      "line": 141,
+      "name": "scan_directory",
+      "path": "analyzer.py",
+      "qualname": "analyzer.scan_directory"
+    },
+    {
+      "attrs": {
+        "args": [
+          "rows"
+        ]
+      },
+      "doc": null,
+      "feature": "root",
+      "id": "9d5a542ed678",
+      "kind": "function",
+      "line": 188,
+      "name": "format_rows",
+      "path": "analyzer.py",
+      "qualname": "analyzer.scan_directory.format_rows"
+    },
+    {
+      "attrs": {
+        "is_package": false,
+        "parse_error": null
+      },
+      "doc": "Home File Analyzer\n-------------------\nA tiny local web app for scanning a folder and seeing where your space is going:\nbiggest file types, largest files, recently touched files, and old files that\nmight be safe to clean up.\n\nWorks cross-platform (Windows, macOS, Linux) on any shell (bash, zsh, PowerShell,\nCommand Prompt, Git Bash). Auto-detects your home folder and OS type.\n\nRun it with:\n    python3 analyzer.py\n\nThen open http://127.0.0.1:5050 in your browser.\n\nNothing here uploads or sends data anywhere — it only reads file metadata\n(name, size, modified date) from folders you choose, on your own machine.",
+      "feature": "root",
+      "id": "1922214ff11b",
+      "kind": "module",
+      "line": 1,
+      "name": "analyzer",
+      "path": "analyzer.py",
+      "qualname": "analyzer"
+    }
+  ],
+  "schema_version": 1
+}

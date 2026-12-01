@@ -82,12 +82,21 @@ class TestAnalyzerAPI(unittest.TestCase):
         self.assertIn("error", data)
 
     def test_scan_route_valid_path(self):
+        import time
         with tempfile.TemporaryDirectory() as tmpdir:
             Path(tmpdir, "sample.doc").write_text("document contents")
             response = self.app.post("/scan", json={"path": tmpdir})
-            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.status_code, 202)
             data = response.get_json()
-            self.assertEqual(data["total_files"], 1)
+            job_id = data["job_id"]
+            for _ in range(50):
+                status_res = self.app.get(f"/scan/status/{job_id}")
+                status_data = status_res.get_json()
+                if status_data.get("status") == "done":
+                    self.assertEqual(status_data["result"]["total_files"], 1)
+                    return
+                time.sleep(0.05)
+            self.fail("Scan job did not finish in time")
 
     def test_delete_route_no_files(self):
         response = self.app.post("/delete", json={})

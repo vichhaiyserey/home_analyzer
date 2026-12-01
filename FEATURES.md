@@ -41,22 +41,34 @@ Path("~/Downloads").expanduser().resolve()    # Tilde expansion
 Path("./relative").resolve()                  # Relative paths
 ```
 
-## Smart Exclusions
+## Smart Exclusions & Space Consumers
 
-The exclusion list includes clutter from all three major OSes:
+With "Skip system clutter" enabled, the scanner skips hidden system folders and
+version-control metadata, but deliberately keeps entering known space consumers
+so they can be measured:
 
-**All platforms:**
-- `.git`, `.svn`, `node_modules`, `__pycache__`, `.venv`, `venv`, `.cache`, `.npm`
-- `.vs`, `.vscode`, `.idea`, `.gradle`, `build`, `dist`, `target`
+**Skipped by default:**
+- `.git`, `.svn`, `.hg`, `.Trash`
+- `$RECYCLE.BIN`, `System Volume Information`
+- macOS spotlight/fsevents metadata folders
+- other hidden folders that are not known cache/package/Docker/VM locations
 
-**macOS:**
-- `.Trash`, `Library`, `.Spotlight-V100`, `.fseventsd`, `.DocumentRevisions-V100`
+**Still scanned and classified:**
+- `node_modules` (review — active project dependencies)
+- package-manager caches: npm, yarn, pnpm, pip, Gradle, Maven, Cargo, NuGet,
+  Conda, Homebrew (reclaimable)
+- browser caches: Chrome, Edge, Firefox, Safari, Brave, Opera, Vivaldi
+  (reclaimable)
+- Docker images/volumes and VM disks (risky / keep)
+- Downloads (risky — user files)
+- logs (reclaimable)
+- build output such as `build`, `dist`, `target`, `.next`, `coverage`
+  (review first)
+- Windows/macOS system locations when scanning a drive or system root
+  (risky / keep)
 
-**Windows:**
-- `AppData`, `Temp`, `$RECYCLE.BIN`, `System Volume Information`
-
-**Linux:**
-- `.local`, `.config`, `.bashrc`, `.zshrc`
+Downloading or deleting files is not part of the app: it only makes large
+consumers visible and separates safe-to-clear space from risky space.
 
 ## UI Context Awareness
 

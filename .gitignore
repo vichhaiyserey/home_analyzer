@@ -44,3 +44,6 @@ instance/
 # Environment
 .env
 .env.local
+
+# Local plans and scratch artifacts
+tmp/

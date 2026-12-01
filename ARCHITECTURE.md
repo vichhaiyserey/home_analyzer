@@ -46,10 +46,21 @@ get_home_folder()
 ```python
 scan_directory(root_path, exclude_system=True)
   → os.walk() to traverse directory tree
-  → Collects: filename, size, modified time
-  → Aggregates by file extension
-  → Tracks: largest files, recently modified, stale (1yr+)
+  → Collects: filename, size, modified time, last-accessed time, category
+  → Aggregates by file extension and directory
+  → Builds a pruned tree for treemap/sunburst drill-down
+  → Classifies common space consumers and groups them by risk
+  → Builds a capped file index for filtering/sorting
+  → Tracks: largest files, recently modified, stale (1yr+), duplicates
 ```
+
+**Space Consumer Classification**
+
+`classify_consumer()` matches directory names and paths for node_modules,
+package caches, browser caches, Docker, VMs, Downloads, logs, build artifacts,
+and system locations. `aggregate_consumers()` removes nested duplicate matches,
+sums recursive sizes, and returns `safe`, `review`, and `risky` totals. The app
+never deletes files.
 
 **Cross-Platform Exclusions**
 
@@ -74,16 +85,34 @@ GET /platform
   → Called by frontend on page load
 
 POST /scan
-  → JSON input: {path, exclude_system}
-  → JSON output: {
-      total_size, total_files, total_folders,
-      ext_breakdown: [{ext, count, size, pct}],
-      largest_files: [{name, path, size, mtime}],
-      recent_files: [{...}],
-      stale_files: [{...}],
-      stale_count, stale_total_size
+  → JSON input: {path, exclude_system, find_duplicates, stale_days}
+  → Starts a background job, returns 202: {job_id}
+
+GET /scan/status/<job_id>
+  → JSON: {status, files_scanned, current} while running
+  → On completion adds result: {
+      total_size, total_files, total_folders, scan_seconds,
+      category_breakdown: [{category, count, size, pct}],
+      ext_breakdown: [{ext, count, size, pct, category}],
+      top_folders: [{name, path, size, pct}],
+      largest_folders: [{name, path, rel, size, pct}],
+      largest_files / recent_files / stale_files: [{name, path, size, mtime, atime}],
+      stale_count, stale_total_size_h, duplicates: {count, wasted_h, groups},
+      tree: {name, path, size, kind, children: [...]},   # pruned drill-down tree
+      file_index: [{name, path, size, mtime, atime, ext, category, duplicate}],
+      file_index_total, file_index_truncated,
+      consumer_space: {
+        risk_totals: {safe|review|risky: {size, size_h, groups}},
+        consumers: [{id, label, risk, note, size, size_h, count,
+                     paths: [{path, size, size_h, file_count}]}]
+      }
     }
-  → Returns 400 on error with descriptive message
+
+POST /scan/cancel/<job_id>
+  → Requests cancellation of a running job.
+
+POST /reveal
+  → JSON input: {path} — opens the file/folder in the native file manager.
 ```
 
 ## Frontend (index.html)
@@ -115,12 +144,16 @@ POST /scan
 **Results Display**
 
 1. **Storage Bar** — Segmented by file type with legend
-2. **Stats Cards** — Total size, files, folders, stale space
-3. **Extensions Table** — File type breakdown with counts & sizes
-4. **Tabbed File Lists:**
-   - Largest files
-   - Recently modified
-   - Old & untouched (1yr+)
+2. **Stats Cards** — Total size, reclaimable space, risky/review space,
+   stale space, files, folders
+3. **Storage Map** — pure-JS squarified treemap and two-ring sunburst with
+   folder/file drill-down and breadcrumbs (no chart library or CDN)
+4. **Space Consumers** — three risk columns (Reclaimable, Review first,
+   Risky / keep) with top paths and reveal actions
+5. **Extensions Table** — File type breakdown with counts & sizes
+6. **Tabbed File Lists** — All files, Recently changed, Old & untouched,
+   Duplicates, with filters for category, minimum size, modified age,
+   last-accessed age, and duplicate status
 
 ### JavaScript Patterns
 
